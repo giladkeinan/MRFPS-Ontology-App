@@ -155,6 +155,13 @@ fieldset.sec > legend { font-weight: 700; padding: 0 6px; font-size: .95rem; }
 .fld { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .fld.wide { grid-column: 1 / -1; }
 .fld > label, .fld > .lbl { font-size: .86rem; font-weight: 600; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.fld .dictlink { font-size: .76rem; font-weight: 400; margin-inline-start: 6px; }
+.dict { margin-bottom: 12px; scroll-margin-top: 70px; }
+.dict.hit { outline: 3px solid #e8b400; background: #fff6d6; }
+.dict h2 { font-size: 1rem; margin: 0 0 4px; }
+.dict .used { font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+.dict table td:first-child { font-family: var(--mono); direction: ltr; text-align: end; white-space: nowrap; width: 1%; }
+@media (prefers-color-scheme: dark) { .dict.hit { background: #3a3110; } }
 .fld .fname { font-family: var(--mono); font-weight: 400; font-size: .76rem; color: var(--muted); direction: ltr; }
 .fld .req { color: var(--crit); }
 .fld .help { font-size: .78rem; color: var(--muted); }

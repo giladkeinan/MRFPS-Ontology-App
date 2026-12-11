@@ -18,6 +18,30 @@
   const nodeLink = n => n ? `<a href="${nodeUrl(n)}"><bdi class="code">${esc(St.nodeKey(n))}</bdi></a>` : '';
   const shortName = (n, max = 80) => { const s = St.displayName(n); return s.length > max ? s.slice(0, max - 1) + '…' : s; };
 
+  // קטלוג המילונים. המפתח הוא שם השדה; אם לאותו שם יש רשימות שונות בסוגים שונים, המפתח הוא שם@סוג
+  let dictCat = null;
+  function dicts() {
+    if (dictCat) return dictCat;
+    const groups = {};
+    [{ label: '*', fields: S.skeleton }, ...Object.values(S.types)].forEach(t => (t.fields || []).forEach(f => {
+      if (!f.options || !(f.type === 'enum' || (f.type === 'list' && !f.refPrefix))) return;
+      const sig = JSON.stringify(f.options);
+      const byName = groups[f.name] = groups[f.name] || {};
+      (byName[sig] = byName[sig] || { name: f.name, options: f.options, labels: [], he: f.label }).labels.push(t.label);
+    }));
+    const list = [], byField = {};
+    Object.keys(groups).sort().forEach(name => {
+      const gs = Object.values(groups[name]);
+      gs.forEach(g => {
+        g.id = gs.length > 1 ? `${name}@${g.labels[0]}` : name;
+        list.push(g);
+        g.labels.forEach(l => { byField[l + '.' + name] = g.id; });
+      });
+    });
+    return (dictCat = { list, byField });
+  }
+  const dictUrl = (label, fname) => { const c = dicts(), id = c.byField[label + '.' + fname] || c.byField['*.' + fname]; return id ? `#/dicts/${encodeURIComponent(id)}` : null; };
+
   function optLabel(fname, code) {
     const d = S.dicts[fname];
     const he = (d && d[code]) || S.generic[code];
@@ -339,7 +363,7 @@
     const help = [String(f.help || '').replace(/\s*[🆕🔷🟢]/gu, ''), f.cond ? 'חובה ' + f.cond.replace(/^אם/, 'אם') : '', f.type === 'enum' || f.type === 'list' ? '' : (f.values && f.values !== f.help ? 'ערכים: ' + f.values : '')].filter(Boolean).join(' · ');
     const badgeHtml = f.badge === 'new' ? '<span class="badge b-new">חדש</span>' : '';
     return `<div class="fld ${wide ? 'wide' : ''} ${extraClass || ''}" data-wrap="${esc(f.name)}">
-      <label for="f_${esc(f.name)}">${esc(f.label)}${req ? '<span class="req" title="חובה">*</span>' : ''} <span class="fname">${esc(f.name)}</span>${badgeHtml}${ro && f.req !== 'system' && f.req !== 'computed' ? ' <span class="badge b-closed">נעול</span>' : ''}</label>
+      <label for="f_${esc(f.name)}">${esc(f.label)}${req ? '<span class="req" title="חובה">*</span>' : ''} <span class="fname">${esc(f.name)}</span>${dictUrl(page.label, f.name) ? `<a class="dictlink" href="${dictUrl(page.label, f.name)}" data-dict title="קפיצה למילון הערכים של השדה">מילון ערכים</a>` : ''}${badgeHtml}${ro && f.req !== 'system' && f.req !== 'computed' ? ' <span class="badge b-closed">נעול</span>' : ''}</label>
       ${widget(f, v, ro)}
       ${f.max ? `<span class="counter" data-counter="${esc(f.name)}"></span>` : ''}
       <span class="err" data-err="${esc(f.name)}"></span>
@@ -924,6 +948,24 @@
     });
   }
 
+  /* ================================================================ dictionaries */
+  function viewDicts(sel) {
+    const D = dicts().list;
+    main.innerHTML = `<div class="crumbs"><a href="#/">סקירה</a></div>
+      <h1>מילוני ערכים</h1>
+      <p class="muted">${D.length} רשימות סגורות. ליד כל שדה כזה בטופס יש קישור "מילון ערכים", והשדה מקבל ערך רק מהרשימה שלו.</p>
+      <div class="fld" style="max-width:360px"><label for="dictFilter">סינון</label><input id="dictFilter" placeholder="שם שדה, קוד או תרגום"></div>
+      ${D.map(d => `<section class="card dict ${d.id === sel ? 'hit' : ''}" id="dict-${esc(d.id)}" data-text="${esc((d.id + ' ' + d.he + ' ' + d.options.map(o => optLabel(d.name, o)).join(' ')).toLowerCase())}">
+        <h2><bdi class="code">${esc(d.name)}</bdi> · ${esc(d.he || '')}</h2>
+        <div class="used">בשימוש ב: ${d.labels.map(l => l === '*' ? 'כל סוגי הצמתים' : `<a href="#/type/${encodeURIComponent(l)}">${esc(typeOf(l).he)}</a>`).join(' · ')}</div>
+        <table><tbody>${d.options.map(o => { const lbl = optLabel(d.name, o); return `<tr><td>${esc(o)}</td><td>${lbl === o ? '<span class="muted">—</span>' : esc(lbl.slice(o.length + 3))}</td></tr>`; }).join('')}</tbody></table>
+      </section>`).join('')}`;
+    $('#dictFilter').addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      main.querySelectorAll('.dict').forEach(s => { s.hidden = !!q && !s.dataset.text.includes(q); });
+    });
+  }
+
   /* ================================================================ router */
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || '/';
@@ -936,6 +978,7 @@
       else if (parts[0] === 'node' && parts[1]) viewNode(parts[1], parts.slice(2).join('/'), 'update');
       else if (parts[0] === 'new' && parts[1] && S.types[parts[1]]) { const pre = window.__prefill; window.__prefill = null; viewNode(parts[1], null, 'create', pre); }
       else if (parts[0] === 'gate') viewGate();
+      else if (parts[0] === 'dicts') viewDicts(parts[1]);
       else if (parts[0] === 'journal') viewJournal();
       else if (parts[0] === 'connect') viewConnect();
       else viewHome();
@@ -945,8 +988,15 @@
     }
     renderSide(); renderMode();
     main.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    const hit = parts[0] === 'dicts' && parts[1] && document.getElementById('dict-' + parts[1]);
+    if (hit) hit.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
   }
+
+  // מעבר מטופס עם שינויים שלא נשמרו דרך קישור המילון
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-dict]');
+    if (a && $('#saveBtn') && !$('#saveBtn').disabled && !confirm('יש בטופס שינויים שלא נשמרו. לעבור למילון ולוותר עליהם?')) e.preventDefault();
+  });
 
   window.addEventListener('hashchange', route);
   window.addEventListener('beforeunload', e => {
