@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ניהול ישויות האונטולוגיה – פינוי יישובים, MRFPS</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <button class="icon-btn" id="menuBtn" aria-label="תפריט הישויות">☰</button>
+  <a class="brand" href="#/">
+    <b>ישויות האונטולוגיה</b>
+    <span>פינוי יישובים בחירום · MRFPS</span>
+  </a>
+  <div class="search-wrap">
+    <input id="globalSearch" type="search" placeholder="חיפוש מזהה או שם, למשל TSK-07" autocomplete="off" aria-label="חיפוש צמתים">
+    <div id="searchResults" class="search-results" hidden></div>
+  </div>
+  <nav class="topnav">
+    <a href="#/">סקירה</a>
+    <a href="#/gate">שער איכות</a>
+    <a href="#/journal">יומן וייצוא</a>
+    <a href="#/connect">חיבור</a>
+  </nav>
+  <a id="modeBadge" class="mode" href="#/connect"></a>
+</header>
+<div class="layout">
+  <aside id="side" class="side"></aside>
+  <main id="main" class="main" tabindex="-1"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/schema.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/store.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

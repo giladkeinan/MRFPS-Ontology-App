@@ -1,0 +1,877 @@
+
+# אונטולוגיה אידיאלית לתכנון פינוי יישובים בחירום – MRFPS
+ · 
+## מטרה, מקורות ועקרונות
+האונטולוגיה מגדירה את כל ישויות המידע של תוכנית פינוי יישובים בחירום, כפי שהיא צריכה להיבנות מראש לפי מודל MRFPS, ולא כפי שהיא נבנתה בפועל לפני 7 באוקטובר. היא מרחיבה את אונטולוגיית הפיילוט (9 תוויות בשכבה 1) לכל תשע השכבות של המודל, ומוסיפה ישויות תוכן ייעודיות לפינוי: אזורים, אוכלוסיות, צירים, אתרי קליטה, שירותים, סמכויות ותקציב.
+מקורות:
+מבנה המודל: ספר ההדרכה של MRFPS (חלק ב'), מושגי השלד, דף שלבי היצירה, מילון המושגים (388 רשומות), המסמך "הגדרת תבניות משימה", וכרטיסי המשימה, הראיה וההמלצה.
+לקחי הפינוי: דוח מבקר המדינה על פינוי אוכלוסייה וקליטתה (פברואר 2026) ודוחות קודמים (2007), התוכניות "מלון אורחים", "מרחק בטוח" ו"משב רוח" וההשוואה ביניהן, מסמכי הפיילוט לשכבות 1–9, ומסמכי מכוני מחקר (INSS, טאוב, המכון הישראלי לדמוקרטיה, מרכז המחקר והמידע של הכנסת).
+הגרף הקיים: הגרף ב-Neo4j Aura (מופע fde0881d, 38 צמתים) ואונטולוגיית הפיילוט שנבנתה ממנו.
+עקרונות התכנון המיטבי, כפי שהם באים לידי ביטוי באונטולוגיה:
+מוכנות מוכחת, לא מוצהרת. כל טענת מוכנות מקושרת לראיה, עם מקור, מועד ותנאי בדיקה. טענה בלי ראיה נשמרת במעמד "מוצהרת".
+נדרש לפני מצוי. קודם מגדירים מה צריך להיות קיים (שכבה 2), ורק אחר כך בודקים מה קיים (שכבה 3). ההשוואה ביניהם מייצרת פער.
+תנאי לחץ ולא רק שגרה. כל משימה נבדקת מול תרחישי הייחוס: מתוכנן, תחת אש, רחב-היקף, ממושך וכשל משולב.
+בעלים יחיד לכל דבר. לכל משימה, דרישה, פער ופעולה מתקנת יש בעלים אחד. ריק נשמר כ-UNASSIGNED ומחולל ממצא.
+לא ממציאים ספים. סף שלא נקבע נשמר כ-THRESHOLD_MISSING. המערכת לא משלימה ערך מספרי בעצמה.
+שום דבר לא נמחק. גרסה חדשה מקושרת לקודמת ב-REPLACED_BY, וכל שינוי במציאות פותח רשומת מצב חדשה (ניהול בי-טמפורלי).
+הבינה המלאכותית ממליצה, האדם מחליט. המלצה, החלטה, הסמכה, ביצוע ואימות הם חמש ישויות נפרדות.
+סימון במסמך: 🟢 = קיים בגרף הפיילוט היום. 🔷 = מוגדר במסמכי המודל ועדיין לא נבנה. 🆕 = ישות או שדה חדשים שהאונטולוגיה האידיאלית מוסיפה.
+## תמונת על: שכבות ומחזור התכנון
+האונטולוגיה בנויה על תשע השכבות של MRFPS. כל שכבה עונה על שאלה אחת בתכנון הפינוי, וכל שכבה נשענת על זו שמעליה.
+התרשים מציג את הצמתים המרכזיים בכל שכבה. הרשימה המלאה, 59 סוגי צמתים, מופיעה במילון הישויות.
+| שכבה | השאלה שהיא עונה עליה בפינוי | צמתים מרכזיים |
+| 1 · משימה ותכלית | את מי מפנים, מאיפה, לכמה זמן, ומי אחראי? | Mission, CriticalTask, EvacuationZone, Community, Role |
+| 2 · המוכנות הנדרשת | מה צריך להיות מוכן, מול איזה תרחיש? | ReferenceScenario, ReadinessRequirement, DecisionRule |
+| 3 · מודל המציאות | מה קיים היום: אתרים, הסעות, רישום, תקציב? | ReceptionSite, TransportResource, InformationSystem |
+| 4 · ראיות וידע | על סמך מה אנחנו יודעים את זה? | Evidence, Source, Exercise |
+| 5 · זיהוי והערכה | איפה המצוי רחוק מהנדרש? | ReadinessAssessment, Gap |
+| 6 · סיכון והתרעה | מה עלול להישבר, ומה מתריע על כך מראש? | Risk, EarlyWarning, FailureChain |
+| 7 · תרחישים ואתגור | מה קורה כשההנחות לא מתקיימות? | Assumption, SimulationScenario, BreakingPoint |
+| 8 · התערבות והחלטה | מי מחליט, על סמך מה, ומה מתקנים? | Recommendation, Decision, CorrectiveAction |
+| 9 · אימות ולמידה | האם התיקון עבד, ומה משתנה בעקבותיו? | Verification, Lesson, AfterActionReview |
+### מחזור התכנון
+התכנון הוא מחזור, לא מסמך. כל סיבוב עובר על השכבות לפי הסדר, ונסגר כשהלקח מעדכן את הדרישה.
+הגדרה. בעל המשימה מגדיר משימה, אזורים, יישובים ותרחישי ייחוס.
+דרישה. לכל משימה קריטית נגזרות יכולות ודרישות, כל אחת עם תנאי הפעלה וראיה נדרשת.
+מיפוי. הנכסים בפועל נרשמים כצמתים, ומצבם כרשומות מצב עם תאריך.
+הוכחה. כל טענת מוכנות נבדקת מול ראיות. תרגיל מוכיח יותר מהצהרה.
+השוואה. הערכת המוכנות מוצאת פערים, ומדרגת אותם לפי חומרה.
+אתגור. סימולציה ואתגור מחפשים את נקודת השבירה ואת ההנחה החלשה.
+החלטה. גורם מוסמך מחליט, מסמיך ומקצה בעלים לכל פעולה מתקנת.
+אימות. פער נסגר רק אחרי אימות, והלקח מעדכן את הדרישה, הנוהל או התבנית.
+## מילון הישויות, עד רמת השדה
+האונטולוגיה כוללת 59 סוגי צמתים בתשע השכבות של המודל: 9 קיימים בגרף הפיילוט, 30 מוגדרים במסמכי המודל ועוד לא נבנו, ו-20 חדשים שנדרשים לתכנון פינוי. בכל צומת מופיעים רק השדות הייחודיים לו. השדות המשותפים לכל הצמתים מופיעים פעם אחת, בטבלת השלד.
+### שדות השלד המשותפים לכל צומת
+כל צומת הוא "כרטיס" לפי מודל MRFPS: יש לו זהות, תוכן, מקור, מעמד ראייתי, קשרים ומחזור חיים. הכרטיס לא נמחק אף פעם: גרסה חדשה מקושרת לקודמת ב-REPLACED_BY.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| node_id | String | מפתח | <תחילית>-<קוד>, ייחודי, לא משתנה | מזהה קבוע. 🆕 בכל התוויות החדשות. בשתי הקיימות נשאר template_id ו-finding_id |
+| name_he | String | כן | עד 200 תווים | שם בעברית. 🆕 מאחד את name ו-description של הפיילוט |
+| name_en | String | לא | עד 200 תווים | שם באנגלית |
+| description | String | לא | עד 2000 תווים | הסבר חופשי |
+| status | String (enum) | כן | לפי מחזור החיים של התווית (פרק מילוני ערכים) | מצב הכרטיס |
+| version | String | כן | major.minor | גרסת הכרטיס |
+| valid_from / valid_to | DateTime | כן / לא | ISO 8601 | זמן תוקף במציאות |
+| created_at / updated_at | DateTime | מערכת | ISO 8601 | זמן רישום במערכת (בי-טמפורלי) |
+| updated_by | String | מערכת | מזהה משתמש | מי שינה. 🆕 |
+| epistemic_class | String (enum) | כן | E / I / U | ראיה, הסקה או לא ידוע. 🆕 |
+| confidence | String (enum) | לא | HIGH / MEDIUM / LOW / UNKNOWN | רמת ביטחון איכותנית. אין סקאלה מספרית מאושרת במודל |
+| created_by_type | String (enum) | מערכת | HUMAN / AI_PROPOSED | מי יצר. כרטיס של AI נשאר במעמד הצעה עד אישור אדם. 🆕 | הקשרים המשותפים: DERIVED_FROM אל Source (מאיזה מקור נגזר), REPLACED_BY {changed_at, reason} אל הגרסה הבאה, ו-OWNED_BY אל Role (בעלים יחיד, כלל R1).
+### שכבה 1 – משימה ותכלית
+השכבה מגדירה למה צריך להיות מוכנים, מה לבצע, באילו תנאים ומה נחשב הצלחה. בפינוי היא כוללת גם את מפת האזורים, היישובים, האוכלוסיות והגופים, כי בלעדיהם אי אפשר לנסח משימה מדידה.
+#### OrganizationalPurpose – תכלית ארגונית 🟢 · PUR-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט אחד | ניסוח התכלית. מחליף את description של הפיילוט |
+| beneficiary | String | כן | טקסט | למי התכלית משרתת, למשל תושבי קו העימות. 🆕 |
+#### MissionTemplate – תבנית משימה 🟢 · TPL-MIS-<תחום>-<nnn>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| template_id | String | מפתח | TPL-MIS-EVAC-001 | המפתח הקיים בפיילוט |
+| domain | String (enum) | כן | EMERGENCY_CIVIL_DEFENSE | תחום |
+| scope_level | String (enum) | כן | NATIONAL / REGIONAL / LOCAL | רמת התבנית. 🔷 (הפיילוט: NATIONAL / LOCAL; REGIONAL 🆕) |
+| mandatory_task_codes | List<String> | כן | קודי TSK | משימות החובה של כל מופע |
+| mandatory_phase_codes | List<String> | כן | קודי PHS | שלבי החובה שכל מופע מכסה. 🆕 |
+| reference_scenario_codes | List<String> | כן | קודי SCR | תרחישי הייחוס שכל מופע חייב לענות עליהם. 🆕 |
+| review_cycle_months | Integer | כן | ≥ 1 | מחזור עדכון חובה. 🆕 החלטה 4877 לא עודכנה 11 שנים |
+#### Mission – מופע משימה (תוכנית פינוי) 🟢 · MIS-EVAC-<NAT/REG/LOC>-<nn>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| normative_source | String | כן | מסמך + תאריך | המקור המחייב. בגרסה האידיאלית גם קשר BASED_ON אל LegalBasis |
+| mission_type | String (enum) | כן | EVACUATION_AND_RECEPTION / RESPITE / RETURN_AND_RECOVERY | סוג המשימה. 🔷 (RESPITE ו-RETURN_AND_RECOVERY 🆕) |
+| scope_level | String (enum) | כן | NATIONAL / REGIONAL / LOCAL | רמת המופע. 🆕 |
+| evacuation_class | String (enum) | כן | ORGANIZED / SELF / RESPITE / MIXED | סוג הפינוי שהמופע מתכנן. 🆕 |
+| owner | String | כן (R1) | תפקיד יחיד, או UNASSIGNED | בעל המשימה. בגרסה האידיאלית קשר OWNED_BY אל Role |
+| criticality | String (enum) | כן | CRITICAL / HIGH / MEDIUM / LOW | חומרת ההשלכות של כישלון |
+| criticality_rationale | String | כן | טקסט | נימוק הקריטיות. 🆕 |
+| geographic_scope | String | כן | טקסט | תיאור הגזרה. הכיסוי עצמו נקבע בקשר COVERS_ZONE |
+| planned_population | Integer | כן | ≥ 0 | מספר המפונים שהתוכנית בנויה לו. מחליף את population_capacity |
+| max_duration_days | Integer | כן | ≥ 1 | אופק התכנון בימים. 🆕 בדוח המבקר: 21 יום ב"מרחק בטוח" |
+| plan_status | String (enum) | כן | NONE / DRAFT / APPROVED_PARTIAL / APPROVED / OUTDATED | מצב התוכנית במציאות. 🆕 פיצול של status |
+| record_status | String (enum) | כן | DRAFT / AI_ANALYZED / HUMAN_REVIEW_REQUIRED / APPROVED / ACTIVE | מצב הרשומה במערכת. 🆕 |
+| quality_gate_status | String (enum) | כן | פרק מילוני ערכים | תוצאת שער האיכות |
+| budget_source_status | String (enum) | כן | SECURED / PENDING / NONE | האם יש מקור תקציבי מאושר. 🆕 "מלון אורחים" לא הוגשה בגלל היעדרו |
+| last_reviewed_at | DateTime | כן | ISO 8601 | עדכון אחרון. 🆕 |
+| last_exercised_at | DateTime | לא | ISO 8601 | תרגיל אחרון. 🆕 ריק = לא תורגל | השדות status ו-population_capacity של הפיילוט מוחלפים. שאר שדות הפיילוט (name_he, name_en, owner_notes, planned_duration_days, version, valid_from) נשמרים, ו-planned_duration_days הופך ל-max_duration_days.
+#### MissionObjective – יעד משימה 🟢 · OBJ-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט קצר | ניסוח היעד. מחליף את name |
+| success_definition | String | כן | טקסט | מה נחשב השגת היעד. 🆕 |
+#### EvacuationPhase – שלב בפינוי 🆕 · PHS-n
+שבעה שלבים קבועים: PHS-0 היערכות, PHS-1 התרעה והחלטה, PHS-2 יציאה ושינוע, PHS-3 קליטה ושיבוץ, PHS-4 שהייה ממושכת, PHS-5 חזרה הביתה, PHS-6 שיקום. בפיילוט לא היו שלבים, ולכן לא היה אפשר לראות שהחזרה הביתה לא תוכננה.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| phase_order | Integer | כן | 0–6 | סדר השלב |
+| entry_condition | String | כן | טקסט או קוד DR | מה פותח את השלב |
+| exit_condition | String | כן | טקסט או קוד DR | מה סוגר אותו |
+| typical_duration_days | Integer | לא | ≥ 0 | משך צפוי. ריק כשלא ידוע |
+#### CriticalTask – משימה קריטית 🟢 · TSK-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט קצר | ניסוח המשימה. מחליף את name |
+| criticality | String (enum) | כן | CRITICAL / HIGH / MEDIUM / LOW | חשיבות |
+| definition_status | String (enum) | כן | DEFINED_IN_PLANS / PARTIAL / MISSING | עד כמה המשימה מוגדרת בתוכניות. 🔷 |
+| max_start_hours | Number | לא | ≥ 0 | תוך כמה שעות מההחלטה המשימה צריכה להתחיל. 🆕 ריק = THRESHOLD_MISSING | הבעלות עוברת לקשר OWNED_BY אל Role (במקום owner_role 🔷), והשלב לקשר IN_PHASE.
+#### RequiredOutcome – תוצאה נדרשת 🔷 · OUT-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט | התוצאה שהמשימה מייצרת, למשל "כל תושבי האזור יצאו" |
+| target_value | Number | לא | מספר | הסף. ריק כשאין |
+| unit | String (enum) | אם יש סף | פרק מילוני ערכים | יחידה |
+| threshold_status | String (enum) | כן | THRESHOLD_MISSING / DECLARED_UNVERIFIED / DECLARED_VERIFIED | מעמד הסף |
+#### MissionCondition – תנאי הפעלה 🟢 · CON-<נושא>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| category | String (enum) | כן | WARNING_AND_FIRE / GEOGRAPHIC_RANGE / EXIT_PATTERN / DURATION / INFRASTRUCTURE_DISRUPTION / MULTI_FRONT / POPULATION_SCALE | סוג התנאי. 🆕 שני הערכים האחרונים |
+| baseline_value | String | כן | טקסט | התנאי שלפיו תוכננה המשימה |
+| stress_value | String | כן (R6) | טקסט, שונה מ-baseline_value | התנאי החריג |
+| baseline_number / stress_number | Number | לא | מספר | הערך המספרי, כשיש. 🆕 למשל 14 ו-540 ימים |
+| unit | String (enum) | אם יש מספר | פרק מילוני ערכים | יחידה. 🆕 |
+#### MissionConstraint – אילוץ 🟢 · CTR-<נושא>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט | ניסוח האילוץ. מחליף את description |
+| constraint_type | String (enum) | כן | LEGAL / OPERATIONAL / RESOURCE / BUDGET / PRIVACY / AUTHORITY | סוג האילוץ. 🔷 (BUDGET, PRIVACY, AUTHORITY 🆕) |
+| mitigation | String | לא | טקסט | איך מתכננים לעבוד בתוך האילוץ. 🆕 |
+#### PerformanceCriterion – קריטריון ביצוע 🟢 · PCR-<נושא>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט קצר | מה נמדד. מחליף את name |
+| target_value | Number | לא | מספר | הסף. ריק = THRESHOLD_MISSING |
+| unit | String (enum) | אם יש סף | פרק מילוני ערכים | יחידה |
+| comparator | String (enum) | אם יש סף | LE / GE / EQ | כיוון הסף (לכל היותר / לפחות / בדיוק). 🆕 |
+| threshold_status | String (enum) | כן | THRESHOLD_MISSING / DECLARED_UNVERIFIED / DECLARED_VERIFIED | מעמד הסף |
+| threshold_source | String | אם יש סף | קוד SRC | מאיזה מקור נלקח הסף. 🆕 |
+| is_specific / is_measurable / is_condition_aware / is_time_bounded / is_verifiable | Boolean | כן | true / false | חמש בדיקות האיכות. 🔷 שלוש מהן חסרות בפיילוט |
+| measurement_method | String | אם is_measurable | טקסט | איך מודדים. 🆕 |
+#### Finding – ממצא 🟢 · FND-<מופע>-<nn>
+בפיילוט Finding תיאר רק ממצאי שער איכות. באונטולוגיה האידיאלית הוא ממצא של כל מנוע ובכל שכבה, ופער בין נדרש למצוי נרשם בנפרד כ-Gap (שכבה 5).
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| finding_id | String | מפתח | FND-NAT02-01 | המפתח הקיים |
+| finding_type | String (enum) | כן | רשימה פתוחה באישור (פרק מילוני ערכים) | סוג הליקוי |
+| severity | String (enum) | כן | CRITICAL / HIGH / MEDIUM / LOW | חומרה |
+| gate_rule | String (enum) | לא | R1–R8 ותתי-כללים | הכלל שהופר, כשהממצא נובע מכלל |
+| layer | Integer | כן | 1–9 | השכבה שבה התגלה. 🆕 |
+| detected_by | String (enum) | כן | HUMAN / C1–C11 / AUDIT | מי גילה: אדם, אחד מרכיבי המודל, או ביקורת חיצונית. 🆕 |
+| detected_at | DateTime | מערכת | ISO 8601 | מועד הגילוי |
+#### EvacuationZone – אזור פינוי 🆕 · ZON-<גזרה>-<טווח>
+מחליף את התנאי היחיד CON-GEO-2KM ברצועות מרחק מפורשות. דוח המבקר מראה שהפינוי בפועל הגיע ל-0–7 ק"מ בדרום ולערים בצפון, בעוד שהתוכניות כיסו 0–4 ו-0–5 ק"מ בלי ערים.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| sector | String (enum) | כן | NORTH / SOUTH / EAST / CENTER | גזרה |
+| band_min_km / band_max_km | Number | כן | ≥ 0 | טווח המרחק מהגבול |
+| includes_cities | Boolean | כן | true / false | האם הרצועה כוללת ערים |
+| population_estimate | Integer | כן | ≥ 0 | אוכלוסייה משוערת. התאריך נשמר ב-valid_from |
+| unprotected_share_pct | Number | לא | 0–100 | שיעור התושבים בלי מרחב מוגן. 🆕 |
+#### Community – יישוב 🆕 · COM-<סמל יישוב>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| cbs_code | String | כן | סמל יישוב של הלמ"ס | מזהה חיצוני |
+| community_type | String (enum) | כן | CITY / LOCAL_COUNCIL / KIBBUTZ / MOSHAV / COMMUNITY_SETTLEMENT / UNRECOGNIZED | סוג היישוב |
+| distance_km | Number | כן | ≥ 0 | מרחק מהגבול |
+| population | Integer | כן | ≥ 0 | מספר תושבים |
+| unprotected_population | Integer | לא | ≥ 0 | תושבים בלי מרחב מוגן |
+| has_emergency_team | Boolean | כן | true / false | האם יש צוות חירום יישובי (צח"י) |
+| keep_together | Boolean | כן | ברירת מחדל true | האם לקלוט את היישוב כיחידה אחת. 🆕 המלצת המבקר |
+#### PopulationGroup – קבוצת אוכלוסייה 🆕 · POP-<סוג>-<nn>
+האונטולוגיה שומרת קבוצות וספירות, ולא רשומות של אנשים. רשימות שמיות נשארות במערכת הרישום (InformationSystem), שמוגנת בחוק הגנת הפרטיות.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| group_type | String (enum) | כן | פרק מילוני ערכים (12 ערכים) | סוג הקבוצה |
+| estimated_size | Integer | כן | ≥ 0 | גודל משוער |
+| size_basis | String (enum) | כן | REGISTRY / SURVEY / ESTIMATE / UNKNOWN | על מה מבוסס הגודל |
+| evacuation_priority | Integer | כן | 1 (ראשונה) – 3 | סדר פינוי |
+| transport_need | String (enum) | כן | NONE / STANDARD / ACCESSIBLE / MEDICAL | צורך בהסעה |
+| vetting_required | Boolean | כן | true / false | האם מי שעובד עם הקבוצה צריך אישור משטרה. 🆕 קטינים ואנשים עם מוגבלות |
+#### Organization – גוף 🆕 · ORG-<קיצור>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| org_type | String (enum) | כן | GOVERNMENT / MINISTRY / NATIONAL_AGENCY / MILITARY / LOCAL_AUTHORITY / COMMUNITY_TEAM / NGO / CONTRACTOR | סוג הגוף |
+| has_binding_powers | Boolean | כן | true / false | האם יכול לחייב גופים אחרים. 🆕 לרח"ל אין סמכות כזאת |
+| emergency_contact_role | String | כן | קוד ROL | איש הקשר לחירום. 🆕 |
+#### Role – תפקיד 🆕 · ROL-<גוף>-<nn>
+בעלות נקבעת לפי תפקיד ולא לפי אדם, כי אנשים מתחלפים.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| title | String | כן | טקסט | שם התפקיד, למשל "מפקד פיקוד העורף" |
+| decision_authority | Boolean | כן | true / false | האם מוסמך להחליט על פינוי או על חזרה |
+| min_rank | String | לא | טקסט | דרגה מינימלית, למשל סא"ל לפי החלטה 4877 |
+| deputy_role | String | כן | קוד ROL | ממלא מקום. 🆕 אין תפקיד בלי גיבוי |
+#### LegalBasis – בסיס נורמטיבי 🆕 · LAW-<סוג>-<מספר>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| basis_type | String (enum) | כן | PRIMARY_LAW / REGULATION / GOV_DECISION / TEMPORARY_ORDER / PROCEDURE / DIRECTIVE | סוג הבסיס |
+| reference_number | String | כן | טקסט | למשל "החלטה 4877" |
+| issued_at | Date | כן | ISO 8601 | מועד |
+| last_updated_at | Date | כן | ISO 8601 | עדכון אחרון. 🆕 החלטת פס"ח 515 היא משנת 1960 |
+| is_binding | Boolean | כן | true / false | האם מחייב משרדים |
+#### PlanApproval – אישור תוכנית 🆕 · APR-<מופע>-<nn>
+בפיילוט היה שדה מצב אחד. בפועל כל תוכנית צריכה כמה חתימות, ו"מרחק בטוח" אושרה רק בידי סגן שר הביטחון.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| approval_status | String (enum) | כן | PENDING / APPROVED / REJECTED / EXPIRED | מצב החתימה |
+| approved_at | Date | אם APPROVED | ISO 8601 | מועד |
+| expires_at | Date | כן | ISO 8601 | תפוגה. אחריה הסטטוס עובר ל-EXPIRED |
+| conditions | String | לא | טקסט | תנאים לאישור |
+## קשרים ומאפייניהם
+כל קשר הוא חד-כיווני, ושמו פועל באנגלית באותיות גדולות. לכל קשר יש מאפייני שלד משותפים: created_at, created_by, ו-valid_from / valid_to כשהקשר משתנה בזמן. בטבלאות מופיעים רק המאפיינים הייחודיים.
+### קשרים שקיימים בגרף הפיילוט 🟢
+| קשר | מ- | אל | מאפיינים ייחודיים | שינוי באונטולוגיה האידיאלית |
+| IS_REALIZED_BY | OrganizationalPurpose | Mission | – | ללא שינוי |
+| INSTANTIATED_FROM | Mission | MissionTemplate | version | ללא שינוי |
+| SUB_MISSION_OF | Mission | Mission | relation_type (LOCAL_EXECUTION_LAYER) | 🆕 נוסף REGIONAL_LAYER |
+| HAS_OBJECTIVE | Mission | MissionObjective | priority | 🆕 priority (1–n) |
+| BELONGS_TO_OBJECTIVE | CriticalTask | MissionObjective | – | ללא שינוי |
+| HAS_CRITICAL_TASK | Mission | CriticalTask | sequence | 🆕 sequence: סדר הביצוע |
+| OPERATES_UNDER | Mission | MissionCondition | – | ללא שינוי |
+| CONSTRAINED_BY | Mission | MissionConstraint | – | ללא שינוי |
+| EVALUATED_BY | Mission | PerformanceCriterion | – | ללא שינוי. נוסף גם MEASURED_BY מ-CriticalTask 🆕 |
+| HAS_FINDING | Mission | Finding | – | מורחב: מכל צומת אל Finding | בגרף הפיילוט יש 38 צמתים ו-72 קשרים מעשרה סוגים. הקשר REPLACED_BY {changed_at, reason} תוכנן בפיילוט ועוד לא נבנה (🔷). באונטולוגיה האידיאלית הוא חל על כל צומת.
+### קשרי שכבה 1 ותחום הפינוי 🆕
+| קשר | מ- | אל | מאפיינים ייחודיים | משמעות |
+| OWNED_BY | כל צומת עם בעלים | Role | since | הבעלים היחיד. מחליף את owner כמחרוזת |
+| HOLDS_ROLE | Role | Organization | – | לאיזה גוף שייך התפקיד |
+| IN_PHASE | CriticalTask | EvacuationPhase | – | באיזה שלב המשימה מתבצעת |
+| COVERS_ZONE | Mission | EvacuationZone | – | אזורי הפינוי שהתוכנית מכסה |
+| IN_ZONE | Community | EvacuationZone | – | שיוך יישוב לרצועה |
+| HAS_GROUP | Community | PopulationGroup | – | קבוצות האוכלוסייה ביישוב |
+| BASED_ON | Mission, DecisionRule, Authorization, InformationSystem | LegalBasis | clause | הבסיס הנורמטיבי, עד רמת הסעיף |
+| APPROVED_THROUGH | Mission | PlanApproval | – | חתימות התוכנית |
+| SIGNED_BY | PlanApproval | Role | – | מי חתם |
+| RESPONDS_TO | Mission | ReferenceScenario | coverage (FULL / PARTIAL / NONE) | לאילו תרחישי ייחוס התוכנית עונה |
+| SET_BY | ReferenceScenario | Organization | – | מי קבע את התרחיש |
+### קשרי שכבה 2 – הנדרש
+| קשר | מ- | אל | מאפיינים ייחודיים | משמעות |
+| REQUIRES_CAPABILITY | CriticalTask | Capability | – | המשימה דורשת את היכולת |
+| HAS_REQUIREMENT | Capability | ReadinessRequirement | – | היכולת מתפרקת לדרישות |
+| ACTIVE_UNDER | ReadinessRequirement | MissionCondition, ReferenceScenario | – | תנאי ההפעלה של הדרישה |
+| HAS_COMPONENT | ReadinessRequirement | ReadinessComponent | – | רכיבי המוכנות שהדרישה צריכה |
+| GOVERNED_BY_RULE | CriticalTask, Mission | DecisionRule | – | כלל ההחלטה שחל |
+| DECIDED_BY | DecisionRule, Decision | Role | – | מי מוסמך להחליט, ומי החליט בפועל |
+### קשרי שכבה 3 – המצוי
+| קשר | מ- | אל | מאפיינים ייחודיים | משמעות |
+| REALIZED_BY | ReadinessComponent | ReceptionSite, TransportResource, Route, Agreement, InformationSystem, WorkforcePool, BudgetSource, CommunicationChannel, ControlCenter, ServiceArrangement | share | הנכס שמממש את הרכיב, ואיזה חלק ממנו |
+| DESCRIBES | StateRecord | כל נכס בשכבה 3 | – | רשומת המצב מתארת את הנכס |
+| ANCHORED_TO | StateRecord | ReadinessRequirement | – | לאיזו דרישה המצב רלוונטי |
+| ASSIGNED_TO | ReceptionSite | Community | capacity_reserved | שיבוץ מראש של יישוב לאתר |
+| HOSTED_BY | Community | Organization (רשות קולטת) | planned_persons | רשות קולטת. 🆕 מאפשר לבדוק את כלל 4% |
+| LOCATED_IN | ReceptionSite | Organization | – | הרשות שבה נמצא האתר |
+| OPERATED_BY | TransportResource, InformationSystem | Organization | – | המפעיל |
+| UNDER_AGREEMENT | TransportResource, ReceptionSite, ServiceArrangement | Agreement | – | ההסכם שמבטיח את הנכס |
+| PARTY_TO | Organization | Agreement | role_in_agreement | צד להסכם |
+| FROM / TO | Route | Community / ReceptionSite | – | מוצא ויעד |
+| SERVES | ServiceArrangement, CommunicationChannel | PopulationGroup, Community | – | למי השירות או הערוץ מיועד |
+| LED_BY | ServiceArrangement, ControlCenter | Organization | – | הגוף המוביל |
+| APPROVED_BY | BudgetSource | Organization | – | הגוף המאשר |
+| FEEDS | InformationSystem | InformationSystem | frequency | זרימת מידע בין מערכות |
+| OF_COMMUNITY / FROM_SYSTEM | PopulationSnapshot | Community / InformationSystem | – | למי התמונה שייכת ומאיפה נלקחה |
+| GOVERNED_BY | ControlCenter, CriticalTask | Procedure | – | הנוהל שמנחה |
+### קשרי שכבה 4 – ראיות
+| קשר | מ- | אל | מאפיינים ייחודיים | משמעות |
+| DERIVED_FROM | כל צומת | Source | locator | ממה נגזר הכרטיס |
+| SUPPORTS / CONTRADICTS | Evidence | Claim | weight (HIGH / MEDIUM / LOW) | הראיה תומכת בטענה או סותרת אותה |
+| ABOUT | Claim | ReadinessRequirement, נכס בשכבה 3 | – | על מה הטענה |
+| DECLARED_BY | Claim | Organization | – | מי הצהיר |
+| PRODUCED_EVIDENCE | Exercise | Evidence | – | תרגיל שהפיק ראיה |
+| EXERCISED | Exercise | Mission, CriticalTask, ReferenceScenario | – | מה תורגל |
+### קשרי שכבות 5–7 – הערכה, סיכון ותרחישים
+| קשר | מ- | אל | מאפיינים ייחודיים | משמעות |
+| ASSESSES | ReadinessAssessment | ReadinessRequirement | – | מה הוערך |
+| USED_EVIDENCE | ReadinessAssessment | Evidence | – | על אילו ראיות ההערכה נשענת |
+| REVEALS | ReadinessAssessment | Gap | – | הפער שנמצא |
+| AFFECTS | Gap, Risk | CriticalTask, Mission | – | המשימה שנפגעת |
+| DEPENDS_ON | נכס או רכיב | נכס או רכיב | dependency_type, activation_condition, time_to_impact_hours, backup_exists | תלות בין נכסים. כאן מזוהה נקודת כשל יחידה |
+| SIGNALS | WeakSignal | Risk, EarlyWarning | – | האות מצביע על סיכון |
+| ESCALATES_TO | EarlyWarning | Role | – | למי ההתרעה עולה |
+| PART_OF_CHAIN | Gap, Risk, Assumption | FailureChain | position | מיקום החוליה בשרשרת |
+| RESTS_ON | Mission, ReadinessRequirement | Assumption | – | הנחה שהתוכנית נשענת עליה |
+| TESTS | SimulationScenario | Assumption, Mission | – | מה הסימולציה בודקת |
+| FINDS | SimulationScenario | BreakingPoint | – | נקודת השבירה שנמצאה |
+| CHALLENGES | ChallengeRecord | כל צומת | – | האתגור מופנה לכרטיס |
+### קשרי שכבות 8–9 – התערבות ולמידה
+| קשר | מ- | אל | מאפיינים ייחודיים | משמעות |
+| ADDRESSES | Recommendation, CorrectiveAction | Gap, Risk | – | הפער או הסיכון שהפעולה מטפלת בו |
+| RESPONDS_WITH | Decision | Recommendation | – | ההחלטה על ההמלצה |
+| APPLIES_TO | Decision | EvacuationZone, Community, Mission | – | על מה ההחלטה חלה |
+| AUTHORIZED_BY | Decision | Authorization | – | ההסמכה |
+| IMPLEMENTS | CorrectiveAction | Decision | – | הפעולה מבצעת החלטה |
+| VERIFIES | Verification | CorrectiveAction, Gap | – | מה אומת |
+| VERIFIED_BY | Verification | Role | – | מי אימת. שונה מבעל הפעולה |
+| REQUESTS | EvidenceRequest | ReadinessRequirement, Claim | – | לאיזו ראיה הבקשה |
+| REVIEWED_BY | Incident, Exercise | AfterActionReview | – | הבדיקה בדיעבד |
+| PRODUCES | AfterActionReview | Lesson, Finding | – | לקחים וממצאים |
+| UPDATES | Lesson | ReadinessRequirement, Procedure, MissionTemplate, DecisionRule | change_summary | מה הלקח שינה. כאן נסגרת הלולאה |
+| REPEATS | Finding | Finding | – | ממצא שחוזר מבדיקה קודמת. 🆕 |
+## מילוני ערכים
+מילוני הערכים משותפים לכל התבניות. בממשק הם מוצגים כרשימה נפתחת, עם תווית בעברית. ערך חדש נוסף רק בגרסה חדשה של המילון, ולא בעריכה חופשית.
+### ערכים משותפים
+| מילון | ערכים (קוד – תווית) |
+| criticality / severity | CRITICAL – קריטי · HIGH – גבוה · MEDIUM – בינוני · LOW – נמוך |
+| confidence | HIGH – גבוה · MEDIUM – בינוני · LOW – נמוך · UNKNOWN – לא ידוע |
+| epistemic_class | E – ראיה · I – הסקה · U – לא ידוע |
+| threshold_status | THRESHOLD_MISSING – אין סף · BINARY – כן/לא · DECLARED_UNVERIFIED – מוצהר, לא מאומת · DECLARED_VERIFIED – מוצהר ומאומת |
+| record_status | DRAFT – טיוטה · AI_ANALYZED – נותח ב-AI · HUMAN_REVIEW_REQUIRED – ממתין לבדיקת אדם · APPROVED – מאושר · ACTIVE – פעיל |
+| plan_status | NONE – אין תוכנית · DRAFT – טיוטה · APPROVED_PARTIAL – אושרה חלקית · APPROVED – מאושרת · OUTDATED – לא עודכנה |
+| scope_level / hq_level | NATIONAL – ארצי · REGIONAL – אזורי · LOCAL – מקומי |
+| unit | PERSONS – אנשים · HOURS – שעות · DAYS – ימים · KM – ק"מ · PERCENT – אחוז · NIS – ש"ח · SEATS – מקומות · BEDS – מיטות · COUNT – מספר |
+### quality_gate_status – תוצאת שער האיכות 🟢
+| קוד | תווית | מתי | בפיילוט |
+| READY_FOR_MODELING | מוכן | כל הכללים עברו | 🟢 |
+| READY_WITH_WARNINGS | מוכן עם אזהרות | רק ממצאים בחומרה LOW או MEDIUM | 🟢 |
+| REQUIRES_CLARIFICATION | נדרשת הבהרה | יש ממצא HIGH שאפשר לסגור בהבהרה | 🟢 |
+| NOT_YET_AUTHORIZED | טרם אושר | הופר כלל האישור (R7) | 🟢 |
+| FAILED_QUALITY_GATE | נכשל | לפחות ממצא אחד בחומרה CRITICAL. משימה במעמד הזה לא עוברת ל-ACTIVE | 🟢 |
+| NOT_CHECKED | לא נבדק | השער עוד לא הורץ | 🆕 | הערך MISSING_NORTHERN_INSTANCE, שמופיע בפיילוט כתוצאת שער, מתאר ממצא. באונטולוגיה האידיאלית הוא נשמר רק כ-finding_type.
+### finding_type – סוג הממצא 🟢
+11 הערכים של הפיילוט נשמרים: MISSING_SINGLE_OWNER, NOT_EXECUTABLE_PAPER_PLAN, MISSING_CRITICAL_TASKS, SCOPE_BLIND_SPOT, INTERMINISTERIAL_DRAFT_ONLY, MISSING_NORTHERN_INSTANCE, MISSING_POPULATION_REGISTRY, EXTRATERRITORIAL_AUTHORITY_GAP, AMBIGUITY, UNMEASURABLE_CRITERION, MISSING_CAPABILITY_OR_REQUIREMENT. באונטולוגיה האידיאלית נוספים:
+| קוד 🆕 | משמעות |
+| GAP_SCENARIO_NOT_COVERED | תרחיש ייחוס שהתוכנית לא עונה עליו |
+| GAP_RECEPTION_CAPACITY | אין מספיק מקומות קליטה מוקצים |
+| GAP_COMMUNITY_UNASSIGNED | יישוב בלי אתר קליטה או רשות קולטת |
+| GAP_TRANSPORT_UNCONTRACTED | אין הסכם הסעה מוכן |
+| GAP_REGISTRY_FRAGMENTED | אין מקור אחד למספר המפונים ולמיקומם |
+| GAP_BUDGET_SOURCE_MISSING | אין מקור תקציבי מאושר |
+| GAP_LEGAL_BASIS_WEAK | אין בסיס חוקי, או שהוא ישן |
+| GAP_SERVICE_CONTINUITY | שירות בלי הסדר רציפות |
+| GAP_NOT_EXERCISED | התוכנית לא תורגלה בתקופת הדרישה |
+| GAP_RETURN_CRITERIA_MISSING | אין אמות מידה לחזרה הביתה |
+| GAP_DECISION_LATENCY | ההחלטה ניתנה מאוחר מהזמן המרבי |
+| GAP_REPEAT_FINDING | ממצא שחוזר מביקורת קודמת |
+### EvacuationPhase.phase_order – שלבי הפינוי 🆕
+| קוד | שלב | מה כולל |
+| PHS-0 | היערכות | תוכנית, הסכמים, רישום, תרגול |
+| PHS-1 | התרעה והחלטה | אות מקדים, הכרזה, הסמכה, הודעה לתושבים |
+| PHS-2 | יציאה ושינוע | איסוף, הסעה, אבטחת צירים, ספירה |
+| PHS-3 | קליטה ושיבוץ | קבלה, שיבוץ לאתר, רישום, מענה ראשוני |
+| PHS-4 | שהייה ממושכת | חינוך, רווחה, בריאות, תעסוקה, מעבר לדיור זמני |
+| PHS-5 | חזרה הביתה | אמות מידה, החלטה, היערכות היישוב, חזרה |
+| PHS-6 | שיקום | תשתיות, קהילה, פיצויים, לקחים |
+### PopulationGroup.group_type – קבוצות אוכלוסייה 🆕
+| קוד | תווית |
+| GENERAL | כלל התושבים |
+| ELDERLY | קשישים |
+| DISABILITY | אנשים עם מוגבלות |
+| MEDICAL_DEPENDENT | תלויי ציוד רפואי |
+| CHILDREN | ילדים |
+| YOUTH_AT_RISK | נוער בסיכון |
+| WELFARE_KNOWN | מוכרים לרווחה |
+| UNPROTECTED_HOUSING | גרים בלי מרחב מוגן |
+| SELF_EVACUEES | מתפנים עצמאיים |
+| STAYERS | נשארים ביישוב, כולל כוחות כוננות |
+| FARMERS_AND_LIVESTOCK | חקלאים ומשקים |
+| FOREIGN_WORKERS | עובדים זרים |
+### DEPENDS_ON.dependency_type – סוגי תלות 🔷
+PHYSICAL – פיזית · INFORMATIONAL – מידע · ORGANIZATIONAL – ארגונית · CONTRACTUAL – חוזית · BUDGETARY – תקציבית · LEGAL – חוקית · HUMAN – כוח אדם.
+### Gap.gap_type ו-Gap.gap_status 🔷
+| מילון | ערכים |
+| gap_type | MISSING – חסר · STALE – לא עדכני · CONDITION_MISMATCH – לא נבדק בתנאי הלחץ · PARTIAL – חלקי · CONTRADICTORY – סותר · SPOF – נקודת כשל יחידה · CAPACITY_SHORTFALL – חוסר קיבולת 🆕 |
+| gap_status | IDENTIFIED · DECIDED · ASSIGNED · FIXED_PENDING_VERIFICATION · VERIFIED · CLOSED · REOPENED |
+### מחזורי חיים של ישויות שכבה 8 🔷
+| ישות | מצבים |
+| Recommendation | CANDIDATE → RECOMMENDED → REJECTED / SUPERSEDED |
+| Decision.decision_option | APPROVE · REJECT · MODIFY · DEFER · REQUEST_EVIDENCE · SELECT_ALTERNATIVE · ACCEPT_RISK · ESCALATE |
+| CorrectiveAction | PROPOSED → DECIDED → AUTHORIZED → ASSIGNED → IN_PROGRESS → IMPLEMENTED → IN_VERIFICATION → VERIFIED, או REOPENED |
+| EarlyWarning.level | OBSERVE – מעקב · WATCH – תשומת לב · WARNING – אזהרה · CRITICAL_WARNING – אזהרה קריטית |
+## תבניות יצירה ועדכון לממשק אדם-מכונה
+לכל סוג צומת יש תבנית אחת, שמשמשת גם ליצירה וגם לעדכון. הממשק בונה את הטופס מתוך התבנית, ולא מקוד ייעודי לכל סוג. כך צומת חדש באונטולוגיה מקבל טופס בלי פיתוח נוסף.
+### מבנה תבנית
+| רכיב בתבנית | תוכן | דוגמה |
+| label | סוג הצומת | ReceptionSite |
+| id_pattern | ביטוי רגולרי למפתח | ^SIT-[0-9]{3}$ |
+| id_mode | AUTO (המערכת מקצה) או MANUAL (המשתמש מקליד, בבדיקת תבנית) | AUTO |
+| sections | קבוצות שדות בטופס: זהות, תוכן, ספים, מקור, בעלות, קשרים | – |
+| fields | לכל שדה: name, label_he, type, widget, required_on_create, editable_on_update, validation, help_he | ראו להלן |
+| relations | קשרים שהטופס מציג כבוררים: type, target_label, cardinality, required | OWNED_BY → Role, 1..1 |
+| rules | כללי התקינות שהטופס מריץ לפני שמירה (פרק כללי תקינות) | R1, R5, V-SIT-1 |
+| edit_roles | מי רשאי ליצור ומי רשאי לעדכן | יוצר: רכז קליטה ברשות; מאשר: רח"ל |
+| ai_mode | NONE / PROPOSE: האם AI רשאי להציע כרטיס, שנשמר כ-AI_PROPOSED עד אישור | PROPOSE |
+### רכיבי ממשק (widget) לפי סוג שדה
+| סוג שדה | רכיב | התנהגות |
+| String קצר | שדה טקסט | מונה תווים, אזהרה מעל 200 |
+| String ארוך | אזור טקסט | ללא הגבלה מעשית עד 2000 |
+| String (enum) | רשימה נפתחת | מציגה תווית עברית ושומרת קוד |
+| List של enum | תיבות סימון | בחירה מרובה |
+| Integer / Number | שדה מספרי | min/max לפי התבנית. שדה ריק נשמר null, לא 0 |
+| Boolean | מתג כן/לא, ועוד "לא ידוע" | "לא ידוע" נשמר null, ולא false |
+| Date / DateTime | בורר תאריך | ISO 8601, אזור זמן Asia/Jerusalem |
+| Map (למשל dimensions) | טבלת מפתח-ערך קבועה | המפתחות מהתבנית, הערכים מרשימה |
+| קשר | בורר צמתים עם חיפוש | מציג name_he ו-node_id; מסנן לפי target_label |
+| שדה מחושב | תצוגה בלבד | מחושב בשרת, לא נערך |
+### התנהגות במצב יצירה ובמצב עדכון
+| נושא | יצירה (CREATE) | עדכון (UPDATE) |
+| node_id | מוקצה או מוקלד ונבדק | נעול |
+| שדות חובה | חובה למלא, או לבחור "לא ידוע" במפורש | מוצגים מלאים. אי אפשר לרוקן שדה חובה |
+| ספים ריקים | נשמרים null, ו-threshold_status מקבל THRESHOLD_MISSING (R5) | אותו כלל |
+| בעלים | חובה; בלי בחירה נשמר UNASSIGNED ונוצר Finding (R1) | שינוי בעלים יוצר קשר OWNED_BY חדש וסוגר את הקודם (valid_to) |
+| שמירה | יוצרת צומת, גרסה 1.0, קשר DERIVED_FROM | שינוי מהותי יוצר גרסה חדשה ו-REPLACED_BY. תיקון כתיב משנה minor באותו צומת |
+| שדות מערכת | created_at, created_by_type, updated_by נקבעים בשרת | updated_at ו-updated_by מתעדכנים |
+| שגיאות | מוצגות רק אחרי נגיעה בשדה או לחיצה על "בדיקת הטופס" | אותו כלל |
+| מחיקה | אין | אין. רק סטטוס, או גרסה מחליפה |
+### תבניות לפי צומת – תקציר
+הטבלה מסכמת לכל צומת את שדות החובה ביצירה, את השדות הנעולים בעדכון, את בוררי הקשרים ואת הגורם המעדכן. השדות המלאים, הסוגים והערכים מופיעים במילון הישויות.
+| צומת | חובה ביצירה | נעול בעדכון | בוררי קשרים בטופס | מי יוצר / מעדכן | AI |
+| OrganizationalPurpose | statement, beneficiary | node_id | – | מנהל האונטולוגיה | NONE |
+| MissionTemplate | template_id, domain, scope_level, mandatory_task_codes, review_cycle_months | template_id | – | רח"ל | NONE |
+| Mission | node_id, name_he, mission_type, scope_level, owner, criticality, planned_population, max_duration_days, plan_status | node_id, mission_type | INSTANTIATED_FROM, IS_REALIZED_BY (מ-OrganizationalPurpose), SUB_MISSION_OF, OWNED_BY, COVERS_ZONE, RESPONDS_TO, BASED_ON | בעל המשימה / רח"ל | PROPOSE |
+| MissionObjective | statement, success_definition | node_id | HAS_OBJECTIVE (מ-Mission) | בעל המשימה | PROPOSE |
+| EvacuationPhase | phase_order, entry_condition, exit_condition | phase_order | – | מנהל האונטולוגיה | NONE |
+| CriticalTask | statement, criticality, definition_status | node_id | HAS_CRITICAL_TASK, BELONGS_TO_OBJECTIVE, OWNED_BY, IN_PHASE, REQUIRES_CAPABILITY | בעל המשימה | PROPOSE |
+| RequiredOutcome | statement, threshold_status | node_id | ממשימה | בעל המשימה | PROPOSE |
+| MissionCondition | category, baseline_value, stress_value | node_id, category | OPERATES_UNDER | רח"ל / פיקוד העורף | PROPOSE |
+| MissionConstraint | statement, constraint_type | node_id | CONSTRAINED_BY | בעל המשימה | PROPOSE |
+| PerformanceCriterion | statement, threshold_status, חמש בדיקות האיכות | node_id | EVALUATED_BY (מ-Mission), MEASURED_BY (מ-CriticalTask), DERIVED_FROM | בעל המשימה | PROPOSE |
+| Finding | finding_type, severity, layer, detected_by | node_id, detected_at | HAS_FINDING, REPEATS | מערכת / מבקר | PROPOSE |
+| EvacuationZone | sector, band_min_km, band_max_km, includes_cities, population_estimate | node_id | – | פיקוד העורף / רח"ל | NONE |
+| Community | cbs_code, community_type, distance_km, population, has_emergency_team | cbs_code | IN_ZONE, HOSTED_BY, HAS_GROUP | הרשות המקומית | NONE |
+| PopulationGroup | group_type, estimated_size, size_basis, evacuation_priority, transport_need | node_id, group_type | HAS_GROUP | רווחה ברשות | PROPOSE |
+| Organization | name_he, org_type, has_binding_powers | node_id | PARTY_TO | מנהל האונטולוגיה | NONE |
+| Role | title, decision_authority, deputy_role | node_id | HOLDS_ROLE | הגוף עצמו | NONE |
+| LegalBasis | basis_type, reference_number, issued_at, is_binding | reference_number | – | יועץ משפטי | NONE |
+| PlanApproval | approval_status, expires_at | node_id | APPROVED_THROUGH, SIGNED_BY | החותם | NONE |
+| ReferenceScenario | scenario_code, threat_type, fronts, warning_time_class, population_to_evacuate, duration_days | scenario_code | SET_BY | פיקוד העורף / רח"ל | PROPOSE |
+| Capability | statement, capability_area | node_id | REQUIRES_CAPABILITY, HAS_REQUIREMENT | בעל המשימה | PROPOSE |
+| ReadinessRequirement | statement, req_type, threshold_status, criticality, required_evidence, approval_status | node_id, req_type | HAS_REQUIREMENT, ACTIVE_UNDER, OWNED_BY, DERIVED_FROM | בעל הדרישה; מאשר אנושי | PROPOSE |
+| ReadinessComponent | family | node_id, family | HAS_COMPONENT, REALIZED_BY | בעל הדרישה | PROPOSE |
+| DecisionRule | rule_type, condition_expression, action | node_id, rule_type | DECIDED_BY, BASED_ON | רח"ל / המל"ל | PROPOSE |
+| StateRecord | attribute, value, existence, verification_standing, observed_at | observed_at, ingested_at | DESCRIBES, ANCHORED_TO, DERIVED_FROM | בעל הנכס | PROPOSE |
+| ReceptionSite | site_type, capacity_persons, protection_compliant, accessible, contract_status | node_id, site_type | LOCATED_IN, ASSIGNED_TO, UNDER_AGREEMENT | הרשות הקולטת | NONE |
+| TransportResource | resource_type, seats, accessible_seats | node_id | OPERATED_BY, UNDER_AGREEMENT | משרד התחבורה | NONE |
+| Route | route_role, security_status, coordinated_with_military | node_id | FROM, TO | פיקוד העורף + המשטרה | NONE |
+| Agreement | agreement_type, signed_at, expires_at, activation_trigger | node_id, signed_at | PARTY_TO | הגוף המתקשר | NONE |
+| InformationSystem | system_type, identified_records, covers_self_evacuees | node_id | OPERATED_BY, BASED_ON, FEEDS | מפעיל המערכת | NONE |
+| PopulationSnapshot | as_of, evacuated_organized, evacuated_self, stayed, location_unknown, returned | הכל, אחרי שמירה | OF_COMMUNITY, FROM_SYSTEM | מערכת / הרשות המקומית | NONE |
+| ServiceArrangement | service_type | node_id, service_type | SERVES, LED_BY, UNDER_AGREEMENT | המשרד האחראי | PROPOSE |
+| WorkforcePool | pool_type, size, trained_count, vetted_count | node_id | – | הרשות / הארגון | NONE |
+| BudgetSource | budget_type, approval_status | node_id | APPROVED_BY | האוצר / רח"ל | NONE |
+| CommunicationChannel | channel_type, two_way, languages, includes_operational_instructions | node_id | SERVES | דוברות רח"ל / הרשות | NONE |
+| ControlCenter | hq_level, single_point_of_contact | node_id | LED_BY, GOVERNED_BY | רח"ל | NONE |
+| Source | source_type, issuer, published_at, locator, source_rank | node_id | – | כל עורך | PROPOSE |
+| Evidence | evidence_type, observed_at, method, שמונה ממדי האיכות, verification_status | observed_at, overall_confidence (מחושב) | SUPPORTS / CONTRADICTS, DERIVED_FROM | מאמת הראיות | PROPOSE |
+| Claim | claim_type, statement, claim_state, period | node_id | ABOUT, DECLARED_BY | כל עורך | PROPOSE |
+| Exercise | exercise_type, held_at, outside_authority, decision_makers_participated, follow_up_tracked | held_at | EXERCISED, PRODUCED_EVIDENCE, REVIEWED_BY | מוביל התרגיל | NONE |
+| ReadinessAssessment | assessed_at, comparison_result, readiness_level, dimensions | assessed_at, requirement_version | ASSESSES, USED_EVIDENCE, REVEALS | מעריך (רכיב 4 מציע) | PROPOSE |
+| Gap | gap_kind, gap_type, severity, gap_status | node_id, gap_kind | AFFECTS, PART_OF_CHAIN, OWNED_BY | מעריך / בעל המשימה | PROPOSE |
+| WeakSignal | indicator, baseline, current_value, window_days | node_id | SIGNALS | רכיב 6 / אנליסט | PROPOSE |
+| EarlyWarning | level, raised_at, decision_recorded | raised_at | ESCALATES_TO | רכיב 6; מקבל: נמען | PROPOSE |
+| Risk | statement, mission_exposure, impact, likelihood_basis, trend, risk_status | node_id | AFFECTS, OWNED_BY, PART_OF_CHAIN | בעל הסיכון | PROPOSE |
+| FailureChain | links | node_id | PART_OF_CHAIN | אנליסט | PROPOSE |
+| Assumption | statement, basis, assumption_status, criticality | node_id | RESTS_ON | בעל המשימה | PROPOSE |
+| SimulationScenario | delta, outcome, result_basis | node_id | TESTS, FINDS | צוות סימולציה | PROPOSE |
+| BreakingPoint | parameter, basis | node_id | FINDS | צוות סימולציה | PROPOSE |
+| ChallengeRecord | dissent, challenge_status | node_id, dissent | CHALLENGES | רכיב 5 / מומחה; תשובה: הבעלים | PROPOSE |
+| Recommendation | intervention_type, recommended_action, expected_effect, residual_risk, verification_method, recommendation_status | node_id | ADDRESSES | רכיב 9 / יועץ | PROPOSE |
+| Decision | decision_type, decision_option, decided_at, timing, rationale | הכל, אחרי שמירה | DECIDED_BY, RESPONDS_WITH, APPLIES_TO, AUTHORIZED_BY | מקבל ההחלטה בלבד | NONE |
+| Authorization | granted_at, ratification_required | granted_at | BASED_ON | בעל הסמכות | NONE |
+| CorrectiveAction | action, due_date, closure_test, action_status | node_id, closure_test אחרי AUTHORIZED | IMPLEMENTS, ADDRESSES, OWNED_BY | בעל הפעולה | PROPOSE |
+| EvidenceRequest | question, due_date, request_status | node_id | REQUESTS, OWNED_BY | כל עורך | PROPOSE | [[GAP]]
+[[GAP]]
+[[GAP]]
+### דוגמה מלאה 1: ReceptionSite (אתר קליטה)
+מפרט הטופס, כפי שהממשק קורא אותו:
+פקודת היצירה שהשרת מריץ (Cypher, פרמטרית):(auth)
+WITH s
+UNWIND $source_ids AS sid
+MATCH (src:Source {node_id: sid})
+CREATE (s)-[:DERIVED_FROM {locator: $locator, created_at: datetime()}]->(src)
+RETURN s.node_id]]>
+פקודת עדכון של שדות לא-מהותיים (נעשית במקום, בלי גרסה חדשה):
+כאן $patch מכיל רק שדות שמסומנים editable_on_update, אחרי בדיקה בשרת (Pydantic). שינוי קיבולת הוא מהותי, ולכן אינו עובר דרך SET: הוא נרשם כ-StateRecord חדש.
+### דוגמה מלאה 2: ReadinessRequirement (דרישת מוכנות)
+במקרה הזה עדכון של statement, של הסף או של criticality הוא מהותי. לכן השרת יוצר גרסה חדשה ומקשר אותה:(new)
+WITH old, new
+MATCH (old)-[r]->(t) WHERE type(r) IN ['ACTIVE_UNDER','OWNED_BY','DERIVED_FROM']
+CALL apoc.create.relationship(new, type(r), properties(r), t) YIELD rel
+RETURN new.node_id]]>
+הגרסה החדשה חוזרת למעמד PROPOSED_BY_AI, גם אם אדם ערך אותה, עד שגורם מוסמך מאשר.
+### דוגמה מלאה 3: Decision (החלטת פינוי)
+החלטה נרשמת פעם אחת ונעולה. תיקון נעשה בהחלטה חדשה שמחליפה אותה.
+### דוגמה מלאה 4: Community (יישוב)
+תבנית קצרה, שמראה בורר עם יעד מסונן ומאפיין על קשר:
+בכל שאר הצמתים התבנית נבנית באותה דרך: שדות מהמילון, קשרים מטבלת הקשרים, וכללים מפרק כללי התקינות.
+## כללי תקינות ושער האיכות
+הכללים רצים בשני מקומות: בטופס, לפני שמירה, ובשער האיכות, על כל הגרף. כלל שהופר בטופס חוסם שמירה רק אם הוא מסומן "חוסם". אחרת השמירה מותרת, ונוצר Finding.
+### כללי שער האיכות R1–R8
+במסמכי המודל הכללים R1–R8 מוזכרים אך לא מוגדרים במלואם. ההגדרות כאן שוחזרו מתוך הפיילוט ומתוך עקרונות המודל, ובעל המודל אישר אותן. ב-11.12.2026 המספור יושר למספור הפיילוט: הכללים R1, R4, R5, R6 ו-R7 נושאים את שמם מהגרף, וההגדרות שמספרן השתנה הועברו.
+| כלל | בדיקה | חומרה | מקור |
+| R1 | לכל משימה, משימה קריטית, דרישה, פער, סיכון ופעולה מתקנת יש בעלים יחיד שאינו UNASSIGNED (R1_SINGLE_ACCOUNTABLE_OWNER). לבעלים יש סמכות ומקור תקציב למשימה (R1_AUTHORITY_BUDGET_ALIGNMENT) | CRITICAL, חוסם אישור | 🟢 בפיילוט |
+| R2 | לכל משימה יש לפחות משימה קריטית אחת, ולכל משימה קריטית לפחות קריטריון ביצוע אחד | HIGH | משוחזר, מאושר |
+| R3 | לכל משימה יש לפחות תנאי לחץ אחד, ותשובה לכל תרחיש ייחוס ב-MissionTemplate | HIGH | משוחזר, מאושר |
+| R4 | המופע מכסה את כל הקודים ב-mandatory_task_codes וב-mandatory_phase_codes של התבנית (R4_TEMPLATE_COMPLETENESS), ויש לו מקור מוגדר לנתוני אוכלוסייה (R4_DATA_INFRASTRUCTURE) | HIGH | 🟢 בפיילוט, הגדרה הורחבה |
+| R5 | סף ריק נשמר null עם THRESHOLD_MISSING. אסור להמציא סף | HIGH, חוסם ערך מומצא | 🟢 בפיילוט |
+| R6 | בכל תנאי, stress_value שונה מ-baseline_value (R6_CONDITION_STRESS_COVERAGE). לכל גזרה שבתבנית, צפון ודרום, יש מופע (R6_GEOGRAPHIC_PARITY) | MEDIUM | 🟢 בפיילוט, הגדרה הורחבה |
+| R7 | למשימה פעילה יש אישור תוכנית בתוקף מכל חותם נדרש (R7_AUTHORIZATION_STATUS) | CRITICAL | 🟢 בפיילוט. ההגדרה הייתה קודם R4 |
+| R8 | לכל דרישה במעמד APPROVED יש לפחות ראיה אחת במעמד VERIFIED שנאספה בתנאים תואמים, ואין כרטיס פעיל בלי מקור (DERIVED_FROM) | HIGH | משוחזר, מאושר. איחוד של R7 ו-R8 הקודמים |
+### כללים משותפים לכל הטפסים
+| קוד | בדיקה | חוסם? |
+| V-COMMON-1 | node_id תואם ל-id_pattern של התבנית ואינו קיים כבר | כן |
+| V-COMMON-2 | valid_to מאוחר מ-valid_from | כן |
+| V-COMMON-3 | ערך enum שייך לגרסה הפעילה של המילון | כן |
+| V-COMMON-4 | כרטיס במעמד AI_PROPOSED לא עובר ל-APPROVED בלי approved_by אנושי | כן |
+| V-COMMON-5 | המאמת (VERIFIED_BY) שונה מבעל הפעולה (OWNED_BY) | כן |
+| V-COMMON-6 | שדה Boolean שאיש לא ענה עליו נשמר null, לא false | כן |
+### כללים לפי צומת
+| קוד | צומת | בדיקה | חוסם? |
+| V-SIT-1 | ReceptionSite | אתר מסוג SCHOOL או PUBLIC_BUILDING עם protection_compliant = false לא משובץ לתרחיש B (תחת אש) | לא; Finding |
+| V-SIT-2 | ReceptionSite | סך capacity_reserved בקשרי ASSIGNED_TO אינו עולה על capacity_persons | כן |
+| V-COM-1 | Community | distance_km נמצא בטווח של אחד מאזורי IN_ZONE | לא; אזהרה |
+| V-COM-2 | Community | סך planned_persons בקשרי HOSTED_BY מכסה את population. אחרת GAP_COMMUNITY_UNASSIGNED | לא; Finding |
+| V-HOST-1 | Organization (רשות קולטת) | סך המתוכננים לקליטה אינו עולה על 4% מתושבי הרשות | לא; Finding GAP_RECEPTION_CAPACITY |
+| V-MIS-1 | Mission | סך הקיבולת באתרים המשובצים ≥ planned_population | לא; Finding |
+| V-MIS-2 | Mission | last_exercised_at בתוך review_cycle_months של התבנית | לא; GAP_NOT_EXERCISED |
+| V-MIS-3 | Mission | אם max_duration_days > 21, קיים ServiceArrangement לכל שירות חיוני ולשלב PHS-4 | לא; GAP_SERVICE_CONTINUITY |
+| V-MIS-4 | Mission | קיים DecisionRule מסוג RETURN_CRITERION | לא; GAP_RETURN_CRITERIA_MISSING |
+| V-RR-1 | ReadinessRequirement | acceptance_threshold מלא ⇒ unit מלא ו-DERIVED_FROM אל מקור שמכיל את הסף | כן |
+| V-RR-2 | ReadinessRequirement | יש ACTIVE_UNDER לפחות לתנאי או תרחיש אחד | כן |
+| V-DEC-1 | Decision | ל-EVACUATION_ORDER יש area_and_destination ו-DECIDED_BY אל תפקיד עם decision_authority | כן |
+| V-DEC-2 | Decision | timing = RETROACTIVE יוצר Finding מסוג GAP_DECISION_LATENCY | לא; Finding |
+| V-DEC-3 | Decision | אם Authorization.ratification_required, יש ratified_at תוך הזמן שבנוהל | לא; אזהרה |
+| V-EV-1 | Evidence | overall_confidence אינו גבוה מהממד החלש ביותר (כלל החוליה החלשה) | כן; מחושב |
+| V-EV-2 | Evidence | evidence_type = DECLARATION לא יכול להיות VERIFIED | כן |
+| V-GAP-1 | Gap | מעבר ל-CLOSED רק אם יש Verification עם outcome = EFFECTIVE | כן |
+| V-CA-1 | CorrectiveAction | closure_test נקבע לפני AUTHORIZED, ואינו משתנה אחריו | כן |
+| V-REG-1 | InformationSystem | יש לפחות מערכת POPULATION_REGISTRY אחת עם covers_self_evacuees = true | לא; GAP_REGISTRY_FRAGMENTED |
+| V-PRV-1 | כל צומת | אין שדה שמכיל מספר זהות, שם פרטי או טלפון של תושב | כן |
+### ספים: מה מבוסס ומה חסר
+הטבלה מסכמת את הספים שהמקורות מאפשרים לקבוע. כל סף אחר נשאר THRESHOLD_MISSING עד שגורם מוסמך יקבע אותו.
+| סף | ערך | מעמד | מקור |
+| קיבולת קליטה של רשות | 4% מתושביה | DECLARED_UNVERIFIED | "מלון אורחים" |
+| קיבולת קליטה ארצית | 300,000 מפונים | DECLARED_UNVERIFIED | תרחיש הייחוס הלאומי |
+| משך פינוי מתוכנן ("מרחק בטוח") | 21 יום | DECLARED_UNVERIFIED | דוח המבקר |
+| אחריות רשות קולטת לפני מעבר למדינה | שבוע | DECLARED_UNVERIFIED | "מלון אורחים" |
+| דרגת מחליט בשטח | סא"ל ומעלה, או נצ"מ ומעלה | BINARY | החלטת ממשלה 4877 |
+| זמן לפינוי | – | THRESHOLD_MISSING | – |
+| זמן להחלטה מוסמכת | – | THRESHOLD_MISSING | – |
+| קיבולת הסעה | – | THRESHOLD_MISSING | – |
+| מעבר מבתי ספר למלונות | – | THRESHOLD_MISSING | – |
+| אמות מידה לחזרה | – | THRESHOLD_MISSING | – |
+### סדר פעולות השער
+הרצת כללי הטופס על כל צומת שנשמר.
+הרצת R1–R8 ו-V-* ברמת הגרף, פעם ביום ובכל שינוי ב-Mission.
+יצירת Finding לכל הפרה, עם REPEATS אם הממצא חוזר.
+חישוב quality_gate_status לכל Mission לפי החומרה הגבוהה ביותר.
+משימה במעמד FAILED_QUALITY_GATE לא עוברת ל-ACTIVE.
+## מיפוי מהפיילוט לאונטולוגיה האידיאלית
+הפיילוט נשאר תקף. כל צומת וקשר בו ממשיכים להתקיים, ורוב השינויים הם הוספות. השינויים היחידים שמשנים נתונים קיימים מפורטים כאן, עם פקודת ההגירה.
+### מה נשמר, מה משתנה ומה נוסף
+| תחום | בפיילוט | באונטולוגיה האידיאלית |
+| שכבות | שכבה 1 בלבד | כל 9 השכבות |
+| סוגי צמתים | 9 | 59 (9 קיימים, 30 מהמודל, 20 חדשים) |
+| סוגי קשרים | 9 | כ-75 |
+| בעלות | שדה owner בטקסט | קשר OWNED_BY אל Role; השדה נשמר כמחרוזת לתאימות |
+| מצב תוכנית | שדה status אחד | plan_status (במציאות) ו-record_status (ברשומה) |
+| גאוגרפיה | תנאי אחד CON-GEO-2KM | צמתי EvacuationZone לפי רצועות מרחק, וצמתי Community |
+| ממצאים | רק משער האיכות בשכבה 1 | מכל שכבה ומכל מנוע, עם REPEATS לממצא חוזר |
+| ספים | target_value ו-threshold_status | ועוד comparator, threshold_source וחמש בדיקות איכות |
+| זמן | valid_from בלבד | ביטמפורלי: valid_from/valid_to ו-created_at/updated_at |
+### שינויים בשדות קיימים
+| צומת | שדה בפיילוט | שינוי | פעולת הגירה |
+| Mission | status | מפוצל ל-plan_status ו-record_status | העתקת הערך ל-plan_status; record_status = APPROVED |
+| Mission | population_capacity | שם חדש: planned_population | העתקה ומחיקת השדה הישן בגרסה חדשה |
+| Mission | planned_duration_days | שם חדש: max_duration_days | העתקה |
+| Mission | owner | נשאר, ובנוסף קשר OWNED_BY | יצירת צמתי Role מהערכים הקיימים |
+| CriticalTask | name | נשאר, ובנוסף statement | העתקה |
+| CriticalTask | owner_role 🔷 | הופך לקשר OWNED_BY | יצירת קשר |
+| PerformanceCriterion | 2 בדיקות איכות | 5 בדיקות | הוספת is_specific, is_condition_aware ו-is_time_bounded עם null, עד שאדם ימלא |
+| MissionCondition | category | נוספו MULTI_FRONT ו-POPULATION_SCALE | אין שינוי בנתונים |
+| Finding | finding_type | 12 ערכים חדשים | אין שינוי בנתונים; נוסף layer = 1 לכל הקיימים |
+### החלטות בעל המודל
+| נושא | ההחלטה | מה זה משנה |
+| CON-GEO-2KM | מוחלף ברצועות מרחק | התנאי נסגר (valid_to) ומוחלף ב-CON-GEO-BANDS. היקף הפינוי עצמו נקבע בצמתי EvacuationZone ובקשר COVERS_ZONE |
+| משך הפינוי | 21 יום | CON-DURATION-14D מוחלף ב-CON-DURATION-21D. Mission.max_duration_days = 21 |
+| R2–R8 | ההגדרות המשוחזרות מאושרות, והמספור מיושר לפיילוט | הכללים עוברים ממעמד "משוחזר" ל"מאושר", ושער האיכות מריץ את כולם | שאלה אחת נשארת פתוחה: פרטיות. האונטולוגיה שומרת רק ספירות מצרפיות. אם יידרש קישור לרשומות מזוהות, צריך להגדיר קודם בסיס חוקי ובעל מידע.
+### הגירת שני התנאים
+| צומת בפיילוט | צומת חדש | שדות בצומת החדש |
+| CON-GEO-2KM | CON-GEO-BANDS | category = GEOGRAPHIC_RANGE · baseline_value = "רצועות 0–4 ק"מ בדרום ו-0–5 ק"מ בצפון" · stress_value = "עד 7 ק"מ, כולל ערים" · baseline_number = 5 · stress_number = 7 · unit = KM |
+| CON-DURATION-14D | CON-DURATION-21D | category = DURATION · baseline_value = "21 יום" · baseline_number = 21 · unit = DAYS · stress_value: כמו בצומת הקודם | פקודת ההחלפה, אחת לכל תנאי. הצומת הישן לא נמחק:(old:MissionCondition {node_id: $old_id})
+CREATE (new:MissionCondition)
+SET new = properties(old), new += $patch,
+    new.node_id = $new_id, new.version = '2.0',
+    new.valid_from = datetime(), new.created_at = datetime(), new.updated_by = $user_id
+SET old.valid_to = datetime()
+CREATE (old)-[:REPLACED_BY {changed_at: datetime(), reason: $reason}]->(new)
+CREATE (m)-[:OPERATES_UNDER {created_at: datetime(), created_by: $user_id}]->(new)
+RETURN new.node_id]]>
+ב-CON-GEO-BANDS ה-reason הוא "החלטת בעל המודל: מעבר לרצועות מרחק", וב-CON-DURATION-21D הוא "החלטת בעל המודל: 21 יום, לפי 'מרחק בטוח'". אחרי ההחלפה מעדכנים ב-Mission את max_duration_days ל-21, ויוצרים קשרי COVERS_ZONE לרצועות.
+### סדר הבנייה המוצע
+| שלב | מה בונים | למה בסדר הזה |
+| 1 | Organization, Role, LegalBasis, Source | כל השאר מצביעים עליהם |
+| 2 | הגירת שכבה 1, וצמתי EvacuationZone, Community, PopulationGroup | הבסיס לכל תכנון |
+| 3 | ReferenceScenario, Capability, ReadinessRequirement, ReadinessComponent, DecisionRule | הנדרש לפני המצוי |
+| 4 | נכסי שכבה 3 ו-StateRecord | המצוי |
+| 5 | Evidence, Claim, Exercise, ReadinessAssessment, Gap | ההשוואה |
+| 6 | שכבות 6–9 | ניהול סיכון, החלטה ולמידה | בכל שלב מוסיפים את התבניות לממשק, ומריצים את שער האיכות על מה שנבנה.
+### שכבה 2 – המוכנות הנדרשת
+השכבה מגדירה מה צריך להיות קיים, מאושר, זמין, כשיר ומתורגל כדי שכל משימה קריטית תתבצע. השרשרת: משימה קריטית ← יכולת ← דרישה ← רכיב מוכנות, וכל דרישה נמדדת מול תרחיש ייחוס.
+#### ReferenceScenario – תרחיש ייחוס 🔷 · SCR-<A–E>
+חמישה תרחישי חובה: A מתוכנן, B תחת אש, C רחב-היקף (כולל ערים), D ממושך, E כשל משולב. לפי דוח המבקר, 4 מתוך 5 התרחישים שהתממשו לא הוגדרו בתוכניות.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| scenario_code | String (enum) | כן | A / B / C / D / E | קוד התרחיש |
+| threat_type | String (enum) | כן | HOSTILE_ACTION / NATURAL_DISASTER / ECOLOGICAL / LOSS_OF_SHELTER | סוג האיום |
+| fronts | Integer | כן | ≥ 1 | מספר החזיתות בו-זמנית |
+| warning_time_class | String (enum) | כן | NONE / HOURS / DAYS | זמן ההתרעה הצפוי |
+| includes_cities | Boolean | כן | true / false | האם נדרש פינוי ערים |
+| population_to_evacuate | Integer | כן | ≥ 0 | היקף אוכלוסייה בתרחיש |
+| duration_days | Integer | כן | ≥ 1 | משך הפינוי בתרחיש |
+| self_evacuation_share_pct | Number | לא | 0–100 | שיעור המתפנים עצמאית. 🆕 בצפון רוב המפונים התפנו בעצמם | הגוף שקובע את התרחיש נרשם בקשר SET_BY אל Organization: פיקוד העורף לתרחיש הרשותי, רח"ל לתרחיש הלאומי.
+#### Capability – יכולת 🔷 · CAP-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט | מה הארגון צריך להיות מסוגל לעשות, למשל "לשנע 35,000 תושבים תוך X שעות" |
+| capability_area | String (enum) | כן | DECISION / ALERT / TRANSPORT / RECEPTION / REGISTRY / SERVICES / GOVERNANCE / RETURN | תחום היכולת. 🆕 |
+#### ReadinessRequirement – דרישת מוכנות 🔷 · RR-nn
+שבעת השדות של כרטיס המשימה, ועוד סוג הדרישה.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט | הדרישה |
+| req_type | String (enum) | כן | STRUCTURAL / PERFORMANCE / RESILIENCE / SOFT | מבנית, ביצוע, חוסן או גורמים רכים |
+| acceptance_threshold | Number | לא | מספר | סף הקבלה. רק מתוך מקור, לא מומצא |
+| unit | String (enum) | אם יש סף | פרק מילוני ערכים | יחידה |
+| threshold_status | String (enum) | כן | THRESHOLD_MISSING / BINARY / DECLARED_UNVERIFIED / DECLARED_VERIFIED | מעמד הסף |
+| criticality | String (enum) | כן | CRITICAL / HIGH / MEDIUM / LOW | חשיבות |
+| required_evidence | String | כן | טקסט | איזו ראיה תוכיח שהדרישה מתקיימת |
+| approval_status | String (enum) | כן | PROPOSED_BY_AI / APPROVED / REPLACED | מעמד הדרישה |
+| approved_by | String | אם APPROVED | קוד ROL | מי אישר | תנאי ההפעלה של הדרישה נקבע בקשר ACTIVE_UNDER אל MissionCondition או ReferenceScenario. האחראי נקבע ב-OWNED_BY.
+#### ReadinessComponent – רכיב מוכנות 🔷 · RCM-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| family | String (enum) | כן | PEOPLE / KNOWLEDGE / PROCESSES / SYSTEMS / RESOURCES / INFORMATION / REDUNDANCY / DEPENDENCIES | אחת משמונה משפחות הרכיבים |
+| required_quantity | Number | לא | ≥ 0 | הכמות הנדרשת |
+| unit | String (enum) | אם יש כמות | פרק מילוני ערכים | יחידה | הרכיב מצביע על הנכס הממשי שמממש אותו בקשר REALIZED_BY: אתר קליטה, הסכם הסעה, מערכת מידע, מאגר כוח אדם או מקור תקציבי משכבה 3.
+#### DecisionRule – כלל החלטה 🔷 · DR-nn
+בפינוי, הכללים החשובים הם מתי מפנים ומתי חוזרים. בפועל החלטה 950 התקבלה 6 ימים אחרי פרוץ המלחמה, והחלטות 950, 975 ו-988 אישרו פינויים בדיעבד.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| rule_type | String (enum) | כן | EVACUATION_TRIGGER / RETURN_CRITERION / HOTEL_SWITCH / ESCALATION / READINESS_GATE | סוג הכלל. 🆕 |
+| condition_expression | String | כן | טקסט או ביטוי | התנאי שמפעיל את הכלל |
+| action | String | כן | טקסט | מה קורה כשהתנאי מתקיים |
+| max_decision_hours | Number | לא | ≥ 0 | זמן מרבי להחלטה. ריק = THRESHOLD_MISSING. 🆕 |
+| dmn_ref | String | לא | מזהה טבלת DMN | קישור למימוש במנוע כללים | מי מוסמך להחליט לפי הכלל נקבע בקשר DECIDED_BY אל Role, והבסיס החוקי בקשר BASED_ON אל LegalBasis.
+### שכבה 3 – מודל המציאות
+השכבה מתארת מה קיים עכשיו, בלי לשפוט. כל נכס של הפינוי הוא צומת, ומצבו המשתנה נרשם ברשומות מצב, כך שאפשר לדעת מה היה ידוע בכל רגע.
+#### StateRecord – רשומת מצב 🔷 · STR-<נכס>-<nnn>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| attribute | String | כן | שם המאפיין | איזה מאפיין של הנכס נמדד, למשל capacity_persons |
+| value | String | כן | ערך | הערך שנצפה |
+| existence | String (enum) | כן | EXISTS / PARTIAL / ABSENT / UNKNOWN | האם הנכס קיים |
+| verification_standing | String (enum) | כן | VERIFIED / REPORTED / INFERRED / ESTIMATED | מאומת, מדווח, מוסק או משוער |
+| observed_at | DateTime | כן | ISO 8601 | מתי המצב נצפה (זמן תקף) |
+| ingested_at | DateTime | מערכת | ISO 8601 | מתי נרשם (זמן רישום) | שינוי לא דורס רשומה: הרשומה הקודמת נסגרת ב-valid_to, ונפתחת חדשה. הרשומה מקושרת לנכס ב-DESCRIBES ולדרישה ב-ANCHORED_TO.
+#### ReceptionSite – אתר קליטה 🆕 · SIT-nnn
+בפועל כ-130,000 מפונים נקלטו בכ-700 בתי מלון, אף שהתוכנית התבססה על בתי ספר ומבני ציבור.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| site_type | String (enum) | כן | SCHOOL / PUBLIC_BUILDING / BOARDING_SCHOOL / HOSTEL / HOTEL / TEMPORARY_HOUSING / PRIVATE_HOSTING | סוג האתר |
+| capacity_persons | Integer | כן | ≥ 0 | קיבולת |
+| protection_compliant | Boolean | כן | true / false | עומד בהנחיות המיגון של פיקוד העורף |
+| accessible | Boolean | כן | true / false | נגיש לאנשים עם מוגבלות |
+| contract_status | String (enum) | כן | NONE / DORMANT_CONTRACT / ACTIVE / REQUISITION_READY | מצב ההתקשרות |
+| priority_rank | Integer | לא | 1–3 | סדר העדיפות לפי "מלון אורחים": בתי ספר, פנימיות, מלונות | האתר נמצא ברשות קולטת (LOCATED_IN אל Organization), ומוקצה ליישוב (ASSIGNED_TO אל Community). בשנת 2020, ל-17 יישובי קו עימות (כ-8,000 תושבים) לא הוקצה אתר.
+#### TransportResource – משאב הסעה 🆕 · TRN-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| resource_type | String (enum) | כן | BUS / ACCESSIBLE_VEHICLE / AMBULANCE / MILITARY / PRIVATE_CARS | סוג |
+| seats | Integer | כן | ≥ 0 | מקומות ישיבה |
+| accessible_seats | Integer | כן | ≥ 0 | מקומות נגישים |
+| activation_hours | Number | לא | ≥ 0 | זמן מהקריאה ועד הגעה. ריק = THRESHOLD_MISSING | המפעיל וההסכם נקבעים בקשרים OPERATED_BY ו-UNDER_AGREEMENT. לשדרות לא היה הסכם הסעות.
+#### Route – ציר פינוי 🆕 · RTE-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| route_role | String (enum) | כן | PRIMARY / ALTERNATE | ציר ראשי או חלופי |
+| security_status | String (enum) | כן | SECURED / CONDITIONAL / UNSAFE / UNKNOWN | מצב האבטחה |
+| coordinated_with_military | Boolean | כן | true / false | האם תואם מראש עם צה"ל. 🆕 ב-7.10 אף יישוב בשער הנגב לא תיאם |
+| travel_minutes | Number | לא | ≥ 0 | זמן נסיעה | נקודות המוצא והיעד נקבעות בקשרים FROM ו-TO.
+#### Agreement – הסכם 🆕 · AGR-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| agreement_type | String (enum) | כן | TRANSPORT / HOTEL / DORMANT_SERVICE / HOST_AUTHORITY / DATA_SHARING | סוג ההסכם |
+| signed_at / expires_at | Date | כן | ISO 8601 | תוקף |
+| activation_trigger | String | כן | טקסט או קוד DR | מה מפעיל את ההסכם הרדום |
+| quantity | Number | לא | ≥ 0 | היקף מובטח (מקומות, מיטות, אנשי מקצוע) | הצדדים נקבעים בקשר PARTY_TO אל Organization.
+#### InformationSystem – מערכת מידע 🆕 · SYS-<שם>
+בתחילת נובמבר 2023 מערכות שונות הראו כ-246,000 מפונים, כ-93,800 במלונות וכ-116,590 מתפנים עצמאיים, בלי מקור אחד שמאחד אותם.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| system_type | String (enum) | כן | POPULATION_REGISTRY / COMMAND_CONTROL / RESIDENT_COMMUNICATION / SERVICE_MANAGEMENT | סוג |
+| identified_records | Boolean | כן | true / false | האם מחזיקה רשומות מזוהות, ולא רק סקרים |
+| covers_self_evacuees | Boolean | כן | true / false | האם כוללת מתפנים עצמאיים |
+| update_latency_hours | Number | לא | ≥ 0 | עיכוב העדכון | המפעיל נקבע ב-OPERATED_BY, הבסיס החוקי לשימוש במידע ב-BASED_ON (חוק הגנת הפרטיות), והחיבור למערכות אחרות ב-FEEDS.
+#### PopulationSnapshot – תמונת אוכלוסייה 🆕 · PSN-<יישוב>-<תאריך>
+ספירות מצרפיות בנקודת זמן, בלי מידע אישי.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| as_of | DateTime | כן | ISO 8601 | מועד הספירה |
+| evacuated_organized | Integer | כן | ≥ 0 | פונו בפינוי מאורגן |
+| evacuated_self | Integer | כן | ≥ 0 | התפנו עצמאית |
+| stayed | Integer | כן | ≥ 0 | נשארו ביישוב |
+| location_unknown | Integer | כן | ≥ 0 | מיקום לא ידוע. 🆕 קריית שמונה הייתה כחודש בלי מידע על מקום תושביה |
+| returned | Integer | כן | ≥ 0 | חזרו הביתה | התמונה מקושרת ליישוב (OF_COMMUNITY) ולמערכת שממנה נלקחה (FROM_SYSTEM).
+#### ServiceArrangement – הסדר רציפות שירות 🆕 · SRV-<שירות>-<nn>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| service_type | String (enum) | כן | EDUCATION / SPECIAL_EDUCATION / WELFARE / HEALTH / MENTAL_HEALTH / EMPLOYMENT / PROPERTY_SECURITY / AGRICULTURE / COMMUNITY_LIFE | השירות |
+| standard_per_capita | String | לא | טקסט | התקן, למשל עובדים סוציאליים ל-1,000 מפונים |
+| max_start_days | Integer | לא | ≥ 0 | תוך כמה ימים השירות חייב לפעול. ריק = THRESHOLD_MISSING |
+| staff_required / staff_reserve | Integer | לא | ≥ 0 | תקן כוח האדם ועתודה | הגוף המוביל נקבע ב-LED_BY. בפברואר 2024 רק 68 מתוך 182 העובדים הסוציאליים שהוקצו (37%) היו בתפקיד.
+#### WorkforcePool – מאגר כוח אדם 🆕 · WFP-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| pool_type | String (enum) | כן | MUNICIPAL_STAFF / PROFESSIONAL_RESERVE / VOLUNTEERS / COMMUNITY_EMERGENCY_TEAM | סוג המאגר |
+| size | Integer | כן | ≥ 0 | מספר אנשים |
+| trained_count | Integer | כן | ≥ 0 | עברו הכשרה |
+| vetted_count | Integer | כן | ≥ 0 | עברו בדיקת רישום פלילי. 10 מ-14 הרשויות הקולטות לא בדקו |
+| last_training_at | Date | לא | ISO 8601 | הכשרה אחרונה |
+#### BudgetSource – מקור תקציבי 🆕 · BUD-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| budget_type | String (enum) | כן | PREPAREDNESS / ACTIVATION / ADVANCE_PAYMENT / COMPENSATION / REHABILITATION | ייעוד |
+| amount_nis | Number | לא | ≥ 0 | סכום בשקלים |
+| per_person_day_nis | Number | לא | ≥ 0 | עלות לנפש ליום |
+| approval_status | String (enum) | כן | NONE / PENDING / APPROVED | מעמד. בלי מקור מאושר, חוק יסודות התקציב חוסם את הגשת התוכנית | הגוף המאשר נקבע ב-APPROVED_BY אל Organization.
+#### CommunicationChannel – ערוץ תקשורת לתושבים 🆕 · CHN-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| channel_type | String (enum) | כן | APP / SMS / HOTLINE / RADIO / MESSAGING_GROUP / COMMUNITY_TEAM | סוג הערוץ |
+| two_way | Boolean | כן | true / false | האם התושב יכול לענות ולשאול |
+| languages | List<String> | כן | he / ar / en / ru / am | שפות |
+| includes_operational_instructions | Boolean | כן | true / false | 🆕 ההודעות בצפון (16.10.23) לא כללו הנחיות מעשיות |
+#### ControlCenter – מטה שליטה 🆕 · HQ-nnn
+בין 7.10 ל-30.10.23 נפתחו חמישה מוקדים, ולמפונים לא הייתה כתובת אחת.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| hq_level | String (enum) | כן | NATIONAL / REGIONAL / LOCAL | רמה |
+| single_point_of_contact | Boolean | כן | true / false | האם זו הכתובת האחת של המפונים |
+| activation_hours | Number | לא | ≥ 0 | זמן הפעלה מההחלטה | הגוף המוביל נקבע ב-LED_BY, והנוהל ב-GOVERNED_BY אל Procedure.
+### שכבה 4 – ראיות וידע
+השכבה עונה על השאלה "על סמך מה אנחנו יודעים". היא מבדילה בין מקור, ראיה וטענה. פער ראיות אינו פער מוכנות: היעדר ראיה אינו ראיה להיעדר יכולת.
+#### Source – מקור 🔷 · SRC-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| source_type | String (enum) | כן | LAW / GOV_DECISION / PLAN / AUDIT_REPORT / RESEARCH / EXERCISE_REPORT / SYSTEM_LOG / TESTIMONY / MEDIA | סוג המקור |
+| issuer | String | כן | קוד ORG או טקסט | מי פרסם |
+| published_at | Date | כן | ISO 8601 | מועד |
+| locator | String | כן | קישור, מזהה קובץ ועמוד | איפה למצוא |
+| source_rank | Integer | כן | 1 נתון מדוד · 2 בדיקה או תרגיל מתועד · 3 דוח או עדות · 4 הנחה או הצהרה | דרגת המקור בהיררכיה |
+#### Evidence – ראיה 🔷 · EV-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| evidence_type | String (enum) | כן | MEASUREMENT / EXERCISE_RESULT / INSPECTION / DOCUMENT / TESTIMONY / DECLARATION | סוג הראיה |
+| observed_at | DateTime | כן | ISO 8601 | מתי נצפתה |
+| method | String | כן | טקסט | איך נאספה |
+| test_conditions | String | לא | טקסט | באילו תנאים נבדקה. בסיס לבדיקת התאמת התנאים |
+| reliability / freshness / condition_match / relevance / consistency / independence / traceability | String (enum) | כן | HIGH / MEDIUM / LOW | פרופיל האיכות |
+| coverage | String (enum) | כן | FULL / PARTIAL / NONE | כמה מהטענה הראיה מכסה |
+| overall_confidence | String (enum) | מחושב | HIGH / MEDIUM / LOW | כלל החוליה החלשה: לא גבוה מהמימד החלש ביותר |
+| verification_status | String (enum) | כן | VERIFIED / UNVERIFIED / EXPIRED / REQUIRES_REVERIFICATION | מעמד |
+| reverify_by | Date | לא | ISO 8601 | מועד אימות חוזר |
+#### Claim – טענה 🔷 · CL-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| claim_type | String (enum) | כן | READINESS / STATE | טענת מוכנות או טענת מצב |
+| statement | String | כן | משפט | הטענה, למשל "כל רשות מוכנה לקלוט 4% מתושביה" |
+| claim_state | String (enum) | כן | SUPPORTED / UNCERTAIN / UNKNOWN / CONFLICTING / REFUTED | מעמד הטענה לפי הראיות |
+| period | String | כן | טווח תאריכים | לאיזו תקופה הטענה מתייחסת | מי שהצהיר נקבע ב-DECLARED_BY אל Organization. טענה בלי ראיה תומכת נשארת UNKNOWN.
+#### Exercise – תרגיל 🆕 · EXR-<שנה>-<nn>
+התרגיל הוא המקור העיקרי של ראיות מדרגה 2. לפי דוח המבקר, 4 מ-5 רשויות הדרום לא תרגלו פינוי מחוץ לתחומן.
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| exercise_type | String (enum) | כן | TABLETOP / FIELD / FULL_SCALE / SYSTEM_TEST | סוג |
+| held_at | Date | כן | ISO 8601 | מועד |
+| outside_authority | Boolean | כן | true / false | האם תורגל פינוי מחוץ לרשות |
+| decision_makers_participated | Boolean | כן | true / false | האם השתתפו מקבלי ההחלטות (שרים, ראשי רשויות) |
+| findings_count | Integer | כן | ≥ 0 | מספר הממצאים |
+| follow_up_tracked | Boolean | כן | true / false | האם יש מעקב תיקונים. רח"ל מפיקה סיכומים בלי מעקב |
+### שכבה 5 – זיהוי והערכה
+השכבה משווה נדרש למצוי, דרישה מול דרישה, ומסכמת לפי משימה. התוצאה היא פרופיל מנומק, לא ציון אחד.
+#### ReadinessAssessment – הערכת מוכנות 🔷 · RA-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| assessed_at | DateTime | כן | ISO 8601 | מועד |
+| comparison_result | String (enum) | כן | MATCH / GAP / UNKNOWN / CONFLICT / NOT_COMPARABLE | תוצאת ההשוואה |
+| readiness_level | String (enum) | כן | DECLARED / MEASURED / DEMONSTRATED / VERIFIED | רמת המוכנות שהוכחה |
+| dimensions | Map | כן | זמינות, יכולת, ידע והסמכה, ביצוע מוכח, אמינות, עמידות בתנאי קיצון: HIGH / MEDIUM / LOW / UNKNOWN לכל ממד | ששת ממדי המוכנות |
+| readiness_margin | String | לא | טקסט או מספר עם יחידה | כמה מרווח יש עד נקודת השבירה |
+| requirement_version | String | מערכת | major.minor | גרסת הדרישה שהייתה בתוקף |
+#### Gap – פער 🔷 · GAP-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| gap_kind | String (enum) | כן | READINESS / EVIDENCE | פער מוכנות או פער ראיות |
+| gap_type | String (enum) | כן | MISSING / STALE / CONDITION_MISMATCH / PARTIAL / CONTRADICTORY / SPOF / CAPACITY_SHORTFALL | סוג הפער |
+| magnitude | String | לא | מספר עם יחידה או טקסט | גודל הפער, למשל "300,000 נדרש מול 45,000 מתוכנן" |
+| severity | String (enum) | כן | CRITICAL / HIGH / MEDIUM / LOW | חומרה |
+| gap_status | String (enum) | כן | IDENTIFIED / DECIDED / ASSIGNED / FIXED_PENDING_VERIFICATION / VERIFIED / CLOSED / REOPENED | מחזור החיים. נסגר רק אחרי אימות |
+### שכבה 6 – סיכון, התרעה מוקדמת וכשל
+השכבה שואלת מה עלול להשתבש ולאיזו משימה זה יגיע. תלויות בין נכסים נרשמות כקשר DEPENDS_ON עם מאפיינים, ולא כצומת.
+#### WeakSignal – אות חלש 🔷 · SIG-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| indicator | String | כן | קוד מקטלוג המדדים | מה נמדד, למשל "חודשים מאז עדכון התוכנית" |
+| baseline | String | כן | ערך | קו הבסיס |
+| current_value | String | כן | ערך | הערך הנוכחי |
+| window_days | Integer | כן | ≥ 1 | חלון הזמן לבדיקה |
+#### EarlyWarning – התרעה מוקדמת 🔷 · EW-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| level | String (enum) | כן | OBSERVE / WATCH / WARNING / CRITICAL_WARNING | רמת ההתרעה |
+| raised_at | DateTime | כן | ISO 8601 | מועד |
+| acknowledged_at | DateTime | לא | ISO 8601 | מתי נמען אישר קבלה |
+| decision_recorded | Boolean | כן | true / false | האם נרשמה החלטה בעקבות ההתרעה. המלצת המבקר מ-2020 על פינוי ערים לא קיבלה החלטה |
+#### Risk – סיכון 🔷 · RSK-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט | הסיכון |
+| mission_exposure | String | כן | טקסט | איזו משימה קריטית תיפגע ובאיזה אופן |
+| impact / likelihood_basis | String (enum) | כן | HIGH / MEDIUM / LOW; RULE / HISTORICAL_DATA / EXPERT | השפעה, ועל מה מבוססת הסבירות |
+| trend | String (enum) | כן | RISING / STABLE / FALLING | מגמה |
+| risk_status | String (enum) | כן | OPEN / MITIGATING / ACCEPTED / CLOSED | מצב |
+#### FailureChain – שרשרת כשל 🔷 · FC-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| links | List<Map> | כן | חוליות מסודרות: link_type (חולשה, גורם מפעיל, כשל, טעות או החלטה, הסלמה, כשל מחסום, תוצאה), text, basis (EVIDENCE / HYPOTHESIS) | שרשרת הכשל ומעמד כל חוליה |
+| breakable_at | Integer | לא | מספר חוליה | נקודת המינוף לשבירת השרשרת |
+### שכבה 7 – תרחישים, סימולציה ואתגור
+השכבה בודקת מה קורה כשהתנאים או ההנחות משתנים: מוכנות בשגרה אינה חוסן.
+#### Assumption – הנחה 🔷 · ASM-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט | ההנחה, למשל "הפינוי יימשך עד 14 יום" |
+| basis | String | כן | טקסט | על מה היא מבוססת |
+| assumption_status | String (enum) | כן | OPEN / CONFIRMED / REFUTED | מעמד |
+| criticality | String (enum) | כן | CRITICAL / HIGH / MEDIUM / LOW | מה קורה אם היא שגויה |
+#### SimulationScenario – תרחיש סימולציה 🔷 · SCN-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| delta | String | כן | טקסט | מה משתנה לעומת תרחיש הבסיס (ΔS) |
+| parameters | Map | לא | מפתח-ערך | פרמטרים מספריים |
+| outcome | String (enum) | כן | HOLDS / DEGRADED / COLLAPSE | תוצאה |
+| result_basis | String (enum) | כן | ESTIMATED / SIMULATED / DEMONSTRATED / VERIFIED | על מה מבוססת התוצאה |
+#### BreakingPoint – נקודת שבירה 🔷 · BP-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| parameter | String | כן | טקסט | מה נשבר, למשל מספר המפונים שהרשות קולטת |
+| value / unit | Number / String | לא | מספר ויחידה | הערך שבו היכולת נשברת |
+| basis | String (enum) | כן | ESTIMATED / SIMULATED / DEMONSTRATED / VERIFIED | מעמד הערך |
+#### ChallengeRecord – רשומת אתגור 🔷 · CHL-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| dissent | String | כן | טקסט עם מקור | ההסתייגות של העמית הביקורתי (רכיב 5) או של מומחה |
+| response | String | לא | טקסט | תשובת הבעלים |
+| challenge_status | String (enum) | כן | OPEN / ACCEPTED / REJECTED_WITH_REASON | מצב |
+### שכבה 8 – התערבות, החלטה ופעולה
+המלצה, החלטה, הסמכה ופעולה מתקנת הן ארבע ישויות נפרדות. הוראת הפינוי עצמה נרשמת כ-Decision מסוג EVACUATION_ORDER.
+#### Recommendation – המלצה 🔷 · REC-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| intervention_type | List<String> | כן | PREVENT / DETECT / MITIGATE / BLOCK / SUBSTITUTE / BACKUP / ESCALATE / RECOVER | סוג ההתערבות |
+| recommended_action | String | כן | טקסט | מה לעשות |
+| alternatives | String | לא | טקסט | חלופות ושיקולים |
+| expected_effect | String | כן | טקסט | ההשפעה הצפויה |
+| urgency / feasibility / reversibility | String (enum) | כן | HIGH / MEDIUM / LOW | פרופיל התעדוף |
+| estimated_cost_nis | Number | לא | ≥ 0 | עלות |
+| residual_risk | String | כן | טקסט | מה נשאר אחרי הביצוע |
+| verification_method | String | כן | טקסט | איך יוכח שהפער נסגר. בלעדיו ההמלצה נחסמת |
+| recommendation_status | String (enum) | כן | CANDIDATE / RECOMMENDED / REJECTED / SUPERSEDED | מצב |
+#### Decision – החלטה 🔷 · DEC-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| decision_type | String (enum) | כן | EVACUATION_ORDER / RETURN_ORDER / PLAN_APPROVAL / RECOMMENDATION_RESPONSE / RISK_ACCEPTANCE | סוג. 🆕 שני הערכים הראשונים |
+| decision_option | String (enum) | כן | APPROVE / REJECT / MODIFY / DEFER / REQUEST_EVIDENCE / SELECT_ALTERNATIVE / ACCEPT_RISK / ESCALATE | האפשרות שנבחרה |
+| decided_at | DateTime | כן | ISO 8601 | מועד |
+| timing | String (enum) | כן | IN_ADVANCE / RETROACTIVE | מראש או בדיעבד. 🆕 |
+| rationale | String | כן | טקסט | נימוק. חובת תיעוד |
+| area_and_destination | String | אם EVACUATION_ORDER | טקסט | הגוף המפנה, האזור, האופן והיעדים, כנדרש בהחלטה 4877. 🆕 | מי החליט נקבע ב-DECIDED_BY אל Role, ואזורי הפינוי ב-APPLIES_TO אל EvacuationZone או Community. אין החלטה היא לא "אין פעולה": היא נרשמת כ-DEFER עם מועד.
+#### Authorization – הסמכה 🔷 · AUT-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| granted_at | DateTime | כן | ISO 8601 | מועד ההסמכה |
+| ratification_required | Boolean | כן | true / false | האם נדרש אשרור, למשל פינוי בסכנה מיידית שהורה מפקד בשטח |
+| ratified_at | DateTime | לא | ISO 8601 | מועד האשרור | הבסיס הסמכותי נקבע ב-BASED_ON אל LegalBasis.
+#### CorrectiveAction – פעולה מתקנת 🔷 · CA-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| action | String | כן | טקסט | הפעולה |
+| due_date | Date | כן | ISO 8601 | מועד יעד |
+| resources | String | לא | טקסט | משאבים |
+| closure_test | String | כן | טקסט | מבחן הסגירה, נקבע מראש |
+| action_status | String (enum) | כן | PROPOSED / DECIDED / AUTHORIZED / ASSIGNED / IN_PROGRESS / IMPLEMENTED / IN_VERIFICATION / VERIFIED / REOPENED | מחזור החיים |
+#### EvidenceRequest – בקשת ראיות 🔷 · ER-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| question | String | כן | משפט | איזו ראיה חסרה |
+| due_date | Date | כן | ISO 8601 | מועד |
+| request_status | String (enum) | כן | OPEN / FULFILLED / UNAVAILABLE | מצב |
+### שכבה 9 – אימות, למידה ועדכון המוכנות
+השכבה בודקת אם הפעולה באמת שיפרה את המוכנות. פעולה שהושלמה אינה מוכנות ששופרה, ולקח שזוהה אינו לקח שנלמד.
+#### Verification – אימות 🔷 · VER-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| verification_type | String (enum) | כן | IMPLEMENTATION / PERFORMANCE / CONDITION / SUSTAINMENT | מה נבדק |
+| outcome | String (enum) | כן | EFFECTIVE / PARTIALLY_EFFECTIVE / NOT_EFFECTIVE | תוצאה. NOT_EFFECTIVE פותח מחדש את הפער |
+| verified_at | DateTime | כן | ISO 8601 | מועד | המאמת נקבע ב-VERIFIED_BY אל Role, וחייב להיות שונה מבעל הפעולה.
+#### Incident – אירוע 🔷 · INC-<שנה>-<nn>
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| started_at / ended_at | DateTime | כן / לא | ISO 8601 | משך האירוע, למשל פינוי 2023–2025 |
+| peak_evacuees | Integer | לא | ≥ 0 | שיא המפונים |
+| scenario_matched | String | לא | קוד SCR | לאיזה תרחיש ייחוס האירוע דמה. ריק = תרחיש שלא הוגדר |
+#### AfterActionReview – תחקיר או ביקורת בדיעבד 🔷 · AAR-nn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| review_type | String (enum) | כן | INTERNAL_DEBRIEF / STATE_COMPTROLLER / COMMISSION / RESEARCH | סוג הביקורת |
+| published_at | Date | כן | ISO 8601 | מועד |
+| repeat_findings_count | Integer | לא | ≥ 0 | ממצאים שחוזרים מביקורות קודמות, למשל מ-2007 ומ-2020 |
+#### Lesson – לקח 🔷 · LSN-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| statement | String | כן | משפט | הלקח |
+| learning_level | Integer | כן | 1 זוהה · 2 שינוי בוצע · 3 שינוי אומת · 4 שיפור הודגם | רמת הלמידה |
+| approved_by | String | כן | קוד ROL | מי אישר. ה-AI מחלץ, אדם מאשר |
+#### Procedure – נוהל 🔷 · PRC-nnn
+| שדה | סוג | חובה | ערכים / פורמט | משמעות |
+| procedure_type | String (enum) | כן | SOP / CHECKLIST / PLAYBOOK / EMERGENCY_FILE | סוג. EMERGENCY_FILE = תיק חירום רשותי |
+| issued_at | Date | כן | ISO 8601 | מועד הפצה. נוהל מטה "ינאי" יצא רק ב-4.11.23 |
+| review_due | Date | כן | ISO 8601 | מועד עדכון הבא |
