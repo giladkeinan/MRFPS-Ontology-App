@@ -44,7 +44,8 @@ DICTS = {
         "GAP_NOT_EXERCISED": "לא תורגל", "GAP_RETURN_CRITERIA_MISSING": "אין אמות מידה לחזרה",
         "GAP_DECISION_LATENCY": "החלטה מאוחרת", "GAP_REPEAT_FINDING": "ממצא חוזר",
         "KNOWLEDGE_CONCENTRATION": "ריכוז ידע", "PROCESS_DEVIATION": "סטייה מהנוהל",
-        "ORG_METRIC_ANOMALY": "חריגה במדד ארגוני"},
+        "ORG_METRIC_ANOMALY": "חריגה במדד ארגוני",
+        "DATA_QUALITY": "בעיית איכות נתונים", "REQUIREMENT_CONFLICT": "סתירה בין דרישות"},
     "group_type": {"GENERAL": "כלל התושבים", "ELDERLY": "קשישים", "DISABILITY": "אנשים עם מוגבלות",
                    "MEDICAL_DEPENDENT": "תלויי ציוד רפואי", "CHILDREN": "ילדים", "YOUTH_AT_RISK": "נוער בסיכון",
                    "WELFARE_KNOWN": "מוכרים לרווחה", "UNPROTECTED_HOUSING": "גרים בלי מרחב מוגן",
@@ -334,9 +335,9 @@ def parse_props(txt):
         if name == "dependency_type":
             p["options"] = list(DICTS["dependency_type"].keys())
         if name in ("time_to_impact_hours", "priority", "sequence", "capacity_reserved", "planned_persons",
-                    "position", "share", "match_score"):
+                    "position", "share", "match_score", "time_to_activate_hours"):
             p["type"] = "number"
-        if name == "backup_exists":
+        if name in ("backup_exists", "verified"):
             p["type"] = "boolean"
         if name in ("since", "changed_at"):
             p["type"] = "datetime"
@@ -448,7 +449,7 @@ LAYERS = {1: "משימה ותכלית", 2: "המוכנות הנדרשת", 3: "מ
           9: "אימות, למידה ועדכון המוכנות"}
 
 schema = {
-    "generatedFrom": "אונטולוגיה אידיאלית לתכנון פינוי יישובים בחירום – MRFPS (rev 22 ושינויי מיפוי לוגיקת הפעולה, 12.12.2026)",
+    "generatedFrom": "אונטולוגיה אידיאלית לתכנון פינוי יישובים בחירום – MRFPS (rev 22, שינויי מיפוי לוגיקת הפעולה ושינויי אתר הדוגמאות, 12.12.2026)",
     "layers": LAYERS,
     "skeleton": [f for f in skeleton if f["name"] not in ("node_id",)],
     "types": {k: types[k] for k in order},

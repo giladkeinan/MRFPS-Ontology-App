@@ -1,6 +1,6 @@
 /* נוצר אוטומטית מ-tools/gen_schema.py – לא לערוך ידנית. */
 window.SCHEMA = {
- "generatedFrom": "אונטולוגיה אידיאלית לתכנון פינוי יישובים בחירום – MRFPS (rev 22 ושינויי מיפוי לוגיקת הפעולה, 12.12.2026)",
+ "generatedFrom": "אונטולוגיה אידיאלית לתכנון פינוי יישובים בחירום – MRFPS (rev 22, שינויי מיפוי לוגיקת הפעולה ושינויי אתר הדוגמאות, 12.12.2026)",
  "layers": {
   "1": "משימה ותכלית",
   "2": "המוכנות הנדרשת",
@@ -1137,7 +1137,9 @@ window.SCHEMA = {
       "GAP_REPEAT_FINDING",
       "KNOWLEDGE_CONCENTRATION",
       "PROCESS_DEVIATION",
-      "ORG_METRIC_ANOMALY"
+      "ORG_METRIC_ANOMALY",
+      "DATA_QUALITY",
+      "REQUIREMENT_CONFLICT"
      ]
     },
     {
@@ -6027,6 +6029,49 @@ window.SCHEMA = {
    "meaning": "תלות בין נכסים. כאן מזוהה נקודת כשל יחידה"
   },
   {
+   "type": "BACKED_UP_BY",
+   "from": [
+    "ReceptionSite",
+    "TransportResource",
+    "Route",
+    "Agreement",
+    "InformationSystem",
+    "WorkforcePool",
+    "BudgetSource",
+    "CommunicationChannel",
+    "ControlCenter",
+    "ServiceArrangement",
+    "ReadinessComponent"
+   ],
+   "to": [
+    "ReceptionSite",
+    "TransportResource",
+    "Route",
+    "Agreement",
+    "InformationSystem",
+    "WorkforcePool",
+    "BudgetSource",
+    "CommunicationChannel",
+    "ControlCenter",
+    "ServiceArrangement",
+    "ReadinessComponent"
+   ],
+   "props": [
+    {
+     "name": "activation_condition"
+    },
+    {
+     "name": "time_to_activate_hours",
+     "type": "number"
+    },
+    {
+     "name": "verified",
+     "type": "boolean"
+    }
+   ],
+   "meaning": "הנכס או הרכיב החלופי שמגבה אותו. גיבוי שתלוי באותו ספק, הסכם או ציר כמו הנכס עצמו הוא גיבוי מדומה. 🆕"
+  },
+  {
    "type": "SIGNALS",
    "from": [
     "WeakSignal"
@@ -6451,7 +6496,9 @@ window.SCHEMA = {
    "GAP_REPEAT_FINDING": "ממצא חוזר",
    "KNOWLEDGE_CONCENTRATION": "ריכוז ידע",
    "PROCESS_DEVIATION": "סטייה מהנוהל",
-   "ORG_METRIC_ANOMALY": "חריגה במדד ארגוני"
+   "ORG_METRIC_ANOMALY": "חריגה במדד ארגוני",
+   "DATA_QUALITY": "בעיית איכות נתונים",
+   "REQUIREMENT_CONFLICT": "סתירה בין דרישות"
   },
   "group_type": {
    "GENERAL": "כלל התושבים",

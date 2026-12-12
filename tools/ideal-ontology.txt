@@ -267,6 +267,7 @@
 | REVEALS | ReadinessAssessment | Gap | – | הפער שנמצא |
 | AFFECTS | Gap, Risk | CriticalTask, Mission | – | המשימה שנפגעת |
 | DEPENDS_ON | נכס או רכיב | נכס או רכיב | dependency_type, activation_condition, time_to_impact_hours, backup_exists | תלות בין נכסים. כאן מזוהה נקודת כשל יחידה |
+| BACKED_UP_BY | נכס או רכיב | נכס או רכיב | activation_condition, time_to_activate_hours, verified | הנכס או הרכיב החלופי שמגבה אותו. גיבוי שתלוי באותו ספק, הסכם או ציר כמו הנכס עצמו הוא גיבוי מדומה. 🆕 |
 | SIGNALS | WeakSignal | Risk, EarlyWarning | – | האות מצביע על סיכון |
 | OBSERVED_ON | WeakSignal | נכס בשכבה 3, ReadinessRequirement, Organization | – | על מה האות נמדד. 🆕 |
 | INVOLVES | Gap, Finding | Evidence, Claim | role (SIDE_A / SIDE_B / CONTEXT) | הראיות והטענות שבסתירה או בממצא. סתירה נרשמת כ-Gap מסוג CONTRADICTORY וכטענה במעמד CONFLICTING. 🆕 |
@@ -329,6 +330,8 @@
 | KNOWLEDGE_CONCENTRATION | ריכוז ידע או תלות במומחה יחיד (רכיב 8) |
 | PROCESS_DEVIATION | סטייה חוזרת מהנוהל (רכיב 8) |
 | ORG_METRIC_ANOMALY | חריגה במדד ארגוני (רכיב 8) |
+| DATA_QUALITY | בעיית איכות נתונים: ראיה או רשומה חסרה, לא עקבית או לא סבירה 🆕 |
+| REQUIREMENT_CONFLICT | סתירה בין שתי דרישות, או בין שני סעיפים באותו מסמך. סתירה בין ראיות נרשמת כ-Gap מסוג CONTRADICTORY 🆕 |
 ### EvacuationPhase.phase_order – שלבי הפינוי 🆕
 | קוד | שלב | מה כולל |
 | PHS-0 | היערכות | תוכנית, הסכמים, רישום, תרגול |
@@ -774,7 +777,7 @@ RETURN new.node_id]]>
 | severity | String (enum) | כן | CRITICAL / HIGH / MEDIUM / LOW | חומרה |
 | gap_status | String (enum) | כן | IDENTIFIED / DECIDED / ASSIGNED / FIXED_PENDING_VERIFICATION / VERIFIED / CLOSED / REOPENED | מחזור החיים. נסגר רק אחרי אימות |
 ### שכבה 6 – סיכון, התרעה מוקדמת וכשל
-השכבה שואלת מה עלול להשתבש ולאיזו משימה זה יגיע. תלויות בין נכסים נרשמות כקשר DEPENDS_ON עם מאפיינים, ולא כצומת.
+השכבה שואלת מה עלול להשתבש ולאיזו משימה זה יגיע. תלויות בין נכסים נרשמות כקשר DEPENDS_ON עם מאפיינים, ולא כצומת. גיבוי של נכס נרשם בקשר נפרד, BACKED_UP_BY, כדי שאפשר יהיה לזהות גיבוי מדומה: גיבוי שתלוי באותו ספק, הסכם או ציר כמו הנכס עצמו.
 #### WeakSignal – אות חלש 🔷 · SIG-nnn
 | שדה | סוג | חובה | ערכים / פורמט | משמעות |
 | indicator | String | כן | קוד מקטלוג המדדים | מה נמדד, למשל "חודשים מאז עדכון התוכנית" |
