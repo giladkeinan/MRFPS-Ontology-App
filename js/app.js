@@ -15,14 +15,15 @@
   const sev = s => `<span class="sev sev-${esc(s)}">${SEV_HE[s] || esc(s)}</span>`;
   const typeOf = label => S.types[label] || { label, he: label, status: 'other', layer: 0, fields: [], key: St.keyOf(label), idPattern: '', idRegex: '.*', desc: 'תווית שלא מוגדרת באונטולוגיה האידיאלית.', locked: [] };
   /* שימוש בישות במפת הכלים של MRFPS (js/usage.js, נוצר מ-MRFPS-Tools-Map/scripts/build_logic.py) */
+  const EXAMPLES_URL = 'https://giladkeinan.github.io/MRFPS-Examples/';
   const usageHtml = (label, compact) => {
     const U = window.MRFPS_USAGE, u = U && U.types[label];
     if (!U) return '';
     const ent = U.toolsUrl + '#/entity/' + encodeURIComponent(label);
     if (!u || (!u.reads.length && !u.writes.length)) return `<div class="card usage"><b>שימוש במודל:</b> <span class="muted">אף רכיב, מנוע, סוכן או כלי לא מתועד עדיין כקורא או כותב של ישות זו.</span></div>`;
     const item = ([id, fields]) => { const it = U.items[id]; return `<a class="chip" href="${U.toolsUrl}#/${it.route}/${encodeURIComponent(id)}/logic" target="_blank" rel="noopener" title="${esc(fields.join(', '))}">${it.name.startsWith(it.kindHe) ? '' : `<span class="muted">${esc(it.kindHe)}</span> `}${esc(it.name)}</a>`; };
-    if (compact) return `<div class="card usage"><b>שימוש במודל:</b> ${u.reads.length} פריטים קוראים את הישות, ${u.writes.length} כותבים אליה. <a href="${ent}" target="_blank" rel="noopener">לוגיקת הפעולה במפת הכלים ↗</a></div>`;
-    return `<div class="card usage"><div class="row"><b>שימוש בישות ברכיבים, במנועים, בסוכנים ובכלים של MRFPS</b><span class="spacer"></span><a href="${ent}" target="_blank" rel="noopener">פירוט לפי שדות במפת הכלים ↗</a></div>
+    if (compact) return `<div class="card usage"><b>שימוש במודל:</b> ${u.reads.length} פריטים קוראים את הישות, ${u.writes.length} כותבים אליה. <a href="${ent}" target="_blank" rel="noopener">לוגיקת הפעולה במפת הכלים ↗</a> · <a href="${EXAMPLES_URL}" target="_blank" rel="noopener">דוגמאות פיקטיביות ↗</a></div>`;
+    return `<div class="card usage"><div class="row"><b>שימוש בישות ברכיבים, במנועים, בסוכנים ובכלים של MRFPS</b><span class="spacer"></span><a href="${ent}" target="_blank" rel="noopener">פירוט לפי שדות במפת הכלים ↗</a>&nbsp;·&nbsp;<a href="${EXAMPLES_URL}" target="_blank" rel="noopener" title="הרצה בדויה של כל פריט, עם ערכי השדות בכל צומת">דוגמאות פיקטיביות ↗</a></div>
       <p class="small" style="margin:.5rem 0 .25rem"><b>קוראים (קלט) · ${u.reads.length}</b></p><div class="chips">${u.reads.map(item).join(' ') || '<span class="muted">—</span>'}</div>
       <p class="small" style="margin:.75rem 0 .25rem"><b>כותבים (פלט) · ${u.writes.length}</b></p><div class="chips">${u.writes.map(item).join(' ') || '<span class="muted">—</span>'}</div></div>`;
   };
