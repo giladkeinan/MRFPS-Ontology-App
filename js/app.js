@@ -20,7 +20,7 @@
     if (!U) return '';
     const ent = U.toolsUrl + '#/entity/' + encodeURIComponent(label);
     if (!u || (!u.reads.length && !u.writes.length)) return `<div class="card usage"><b>שימוש במודל:</b> <span class="muted">אף רכיב, מנוע, סוכן או כלי לא מתועד עדיין כקורא או כותב של ישות זו.</span></div>`;
-    const item = ([id, fields]) => { const it = U.items[id]; return `<a class="chip" href="${U.toolsUrl}#/${it.route}/${encodeURIComponent(id)}/logic" target="_blank" rel="noopener" title="${esc(fields.join(', '))}"><span class="muted">${esc(it.kindHe)}</span> ${esc(it.name)}</a>`; };
+    const item = ([id, fields]) => { const it = U.items[id]; return `<a class="chip" href="${U.toolsUrl}#/${it.route}/${encodeURIComponent(id)}/logic" target="_blank" rel="noopener" title="${esc(fields.join(', '))}">${it.name.startsWith(it.kindHe) ? '' : `<span class="muted">${esc(it.kindHe)}</span> `}${esc(it.name)}</a>`; };
     if (compact) return `<div class="card usage"><b>שימוש במודל:</b> ${u.reads.length} פריטים קוראים את הישות, ${u.writes.length} כותבים אליה. <a href="${ent}" target="_blank" rel="noopener">לוגיקת הפעולה במפת הכלים ↗</a></div>`;
     return `<div class="card usage"><div class="row"><b>שימוש בישות ברכיבים, במנועים, בסוכנים ובכלים של MRFPS</b><span class="spacer"></span><a href="${ent}" target="_blank" rel="noopener">פירוט לפי שדות במפת הכלים ↗</a></div>
       <p class="small" style="margin:.5rem 0 .25rem"><b>קוראים (קלט) · ${u.reads.length}</b></p><div class="chips">${u.reads.map(item).join(' ') || '<span class="muted">—</span>'}</div>
