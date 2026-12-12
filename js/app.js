@@ -257,7 +257,7 @@
         ${t.fields.map(f => `<tr><td class="key">${esc(f.name)}</td><td>${esc(f.type)}</td><td>${{ required: 'כן', optional: 'לא', conditional: esc(f.cond || 'בתנאי'), system: 'מערכת', computed: 'מחושב', key: 'מפתח' }[f.req]}</td><td class="small">${esc(f.options ? f.options.join(' / ') : f.values)}</td><td class="small">${esc(f.help)}</td></tr>`).join('')}
         </tbody></table></div>
         <h3>קשרים</h3><div class="tbl-wrap"><table><thead><tr><th>קשר</th><th>מ-</th><th>אל</th><th>מאפיינים</th><th>משמעות</th></tr></thead><tbody>
-        ${rels.map(r => `<tr><td class="rel-type">${esc(r.type)}</td><td class="small">${esc(r.from.join(', ').replace('*', 'כל צומת'))}</td><td class="small">${esc(r.to.join(', ').replace('*', 'כל צומת'))}</td><td class="small">${esc(r.props.map(p => p.name).join(', ') || '–')}</td><td class="small">${esc(r.meaning)}</td></tr>`).join('')}
+        ${rels.map(r => `<tr><td class="rel-type">${esc(r.type)}${r.derived ? ' <span class="muted small">(נגזר)</span>' : ''}</td><td class="small">${esc(r.from.join(', ').replace('*', 'כל צומת'))}</td><td class="small">${esc(r.to.join(', ').replace('*', 'כל צומת'))}</td><td class="small">${esc(r.props.map(p => p.name).join(', ') || '–')}</td><td class="small">${esc(r.meaning)}</td></tr>`).join('')}
         </tbody></table></div></details>`;
     }
     main.innerHTML = html;
@@ -679,7 +679,7 @@
   const relState = { showClosed: false };
   function relDef(type) { return S.relations.find(r => r.type === type); }
   function allowedRels(label, dir) {
-    return S.relations.filter(r => (dir === 'out' ? r.from : r.to).some(x => x === label || x === '*') && r.type !== 'REPLACED_BY');
+    return S.relations.filter(r => (dir === 'out' ? r.from : r.to).some(x => x === label || x === '*') && r.type !== 'REPLACED_BY' && !r.derived);
   }
   function renderRels() {
     const n = page.node, box = $('#relsBox');

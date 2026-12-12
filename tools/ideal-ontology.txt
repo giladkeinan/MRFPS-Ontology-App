@@ -55,7 +55,7 @@
 | updated_by | String | מערכת | מזהה משתמש | מי שינה. 🆕 |
 | epistemic_class | String (enum) | כן | E / I / U | ראיה, הסקה או לא ידוע. 🆕 |
 | confidence | String (enum) | לא | HIGH / MEDIUM / LOW / UNKNOWN | רמת ביטחון איכותנית. אין סקאלה מספרית מאושרת במודל |
-| created_by_type | String (enum) | מערכת | HUMAN / AI_PROPOSED | מי יצר. כרטיס של AI נשאר במעמד הצעה עד אישור אדם. 🆕 | הקשרים המשותפים: DERIVED_FROM אל Source (מאיזה מקור נגזר), REPLACED_BY {changed_at, reason} אל הגרסה הבאה, ו-OWNED_BY אל Role (בעלים יחיד, כלל R1).
+| created_by_type | String (enum) | מערכת | HUMAN / AI_PROPOSED | מי יצר. כרטיס של AI נשאר במעמד הצעה עד אישור אדם. 🆕 | הקשרים המשותפים: DERIVED_FROM אל Source (מאיזה מקור נגזר), REPLACED_BY {changed_at, reason} אל הגרסה הבאה (במיזוג כפילויות: reason = MERGED_DUPLICATE, ובנוסף match_score, match_method ו-decided_by), ו-OWNED_BY אל Role (בעלים יחיד, כלל R1).
 ### שכבה 1 – משימה ותכלית
 השכבה מגדירה למה צריך להיות מוכנים, מה לבצע, באילו תנאים ומה נחשב הצלחה. בפינוי היא כוללת גם את מפת האזורים, היישובים, האוכלוסיות והגופים, כי בלעדיהם אי אפשר לנסח משימה מדידה.
 #### OrganizationalPurpose – תכלית ארגונית 🟢 · PUR-nnn
@@ -143,6 +143,8 @@
 | gate_rule | String (enum) | לא | R1–R8 ותתי-כללים | הכלל שהופר, כשהממצא נובע מכלל |
 | layer | Integer | כן | 1–9 | השכבה שבה התגלה. 🆕 |
 | detected_by | String (enum) | כן | HUMAN / C1–C11 / AUDIT | מי גילה: אדם, אחד מרכיבי המודל, או ביקורת חיצונית. 🆕 |
+| finding_standing | String (enum) | כן | INDICATION / CONFIRMED | אינדיקציה לבירור או ליקוי מאומת. ממצא של רכיב 8 נשאר INDICATION עד בירור. 🆕 |
+| subject_level | String (enum) | אם detected_by = C8 | UNIT / PROCESS / ORGANIZATION | רמת הנושא של הממצא. אין רמת עובד. 🆕 |
 | detected_at | DateTime | מערכת | ISO 8601 | מועד הגילוי |
 #### EvacuationZone – אזור פינוי 🆕 · ZON-<גזרה>-<טווח>
 מחליף את התנאי היחיד CON-GEO-2KM ברצועות מרחק מפורשות. דוח המבקר מראה שהפינוי בפועל הגיע ל-0–7 ק"מ בדרום ולערים בצפון, בעוד שהתוכניות כיסו 0–4 ו-0–5 ק"מ בלי ערים.
@@ -253,6 +255,7 @@
 | קשר | מ- | אל | מאפיינים ייחודיים | משמעות |
 | DERIVED_FROM | כל צומת | Source | locator | ממה נגזר הכרטיס |
 | SUPPORTS / CONTRADICTS | Evidence | Claim | weight (HIGH / MEDIUM / LOW) | הראיה תומכת בטענה או סותרת אותה |
+| EVIDENCED_BY | ReadinessRequirement | Evidence | – | קשר נגזר, לא נשמר בגרף. מחושב מ-Evidence –SUPPORTS/CONTRADICTS→ Claim –ABOUT→ ReadinessRequirement. השם שבו D2 ו-D3 מתארים את הקישור. 🆕 |
 | ABOUT | Claim | ReadinessRequirement, נכס בשכבה 3 | – | על מה הטענה |
 | DECLARED_BY | Claim | Organization | – | מי הצהיר |
 | PRODUCED_EVIDENCE | Exercise | Evidence | – | תרגיל שהפיק ראיה |
@@ -265,6 +268,8 @@
 | AFFECTS | Gap, Risk | CriticalTask, Mission | – | המשימה שנפגעת |
 | DEPENDS_ON | נכס או רכיב | נכס או רכיב | dependency_type, activation_condition, time_to_impact_hours, backup_exists | תלות בין נכסים. כאן מזוהה נקודת כשל יחידה |
 | SIGNALS | WeakSignal | Risk, EarlyWarning | – | האות מצביע על סיכון |
+| OBSERVED_ON | WeakSignal | נכס בשכבה 3, ReadinessRequirement, Organization | – | על מה האות נמדד. 🆕 |
+| INVOLVES | Gap, Finding | Evidence, Claim | role (SIDE_A / SIDE_B / CONTEXT) | הראיות והטענות שבסתירה או בממצא. סתירה נרשמת כ-Gap מסוג CONTRADICTORY וכטענה במעמד CONFLICTING. 🆕 |
 | ESCALATES_TO | EarlyWarning | Role | – | למי ההתרעה עולה |
 | PART_OF_CHAIN | Gap, Risk, Assumption | FailureChain | position | מיקום החוליה בשרשרת |
 | RESTS_ON | Mission, ReadinessRequirement | Assumption | – | הנחה שהתוכנית נשענת עליה |
@@ -280,7 +285,8 @@
 | IMPLEMENTS | CorrectiveAction | Decision | – | הפעולה מבצעת החלטה |
 | VERIFIES | Verification | CorrectiveAction, Gap | – | מה אומת |
 | VERIFIED_BY | Verification | Role | – | מי אימת. שונה מבעל הפעולה |
-| REQUESTS | EvidenceRequest | ReadinessRequirement, Claim | – | לאיזו ראיה הבקשה |
+| REQUESTS | EvidenceRequest | ReadinessRequirement, Claim, Assumption, Gap | – | לאיזו ראיה הבקשה. 🆕 נוספו Assumption ו-Gap |
+| ADDRESSED_TO | EvidenceRequest | Role | – | למי הבקשה מופנית. 🆕 |
 | REVIEWED_BY | Incident, Exercise | AfterActionReview | – | הבדיקה בדיעבד |
 | PRODUCES | AfterActionReview | Lesson, Finding | – | לקחים וממצאים |
 | UPDATES | Lesson | ReadinessRequirement, Procedure, MissionTemplate, DecisionRule | change_summary | מה הלקח שינה. כאן נסגרת הלולאה |
@@ -320,6 +326,9 @@
 | GAP_RETURN_CRITERIA_MISSING | אין אמות מידה לחזרה הביתה |
 | GAP_DECISION_LATENCY | ההחלטה ניתנה מאוחר מהזמן המרבי |
 | GAP_REPEAT_FINDING | ממצא שחוזר מביקורת קודמת |
+| KNOWLEDGE_CONCENTRATION | ריכוז ידע או תלות במומחה יחיד (רכיב 8) |
+| PROCESS_DEVIATION | סטייה חוזרת מהנוהל (רכיב 8) |
+| ORG_METRIC_ANOMALY | חריגה במדד ארגוני (רכיב 8) |
 ### EvacuationPhase.phase_order – שלבי הפינוי 🆕
 | קוד | שלב | מה כולל |
 | PHS-0 | היערכות | תוכנית, הסכמים, רישום, תרגול |
@@ -403,7 +412,7 @@ PHYSICAL – פיזית · INFORMATIONAL – מידע · ORGANIZATIONAL – אר
 | MissionCondition | category, baseline_value, stress_value | node_id, category | OPERATES_UNDER | רח"ל / פיקוד העורף | PROPOSE |
 | MissionConstraint | statement, constraint_type | node_id | CONSTRAINED_BY | בעל המשימה | PROPOSE |
 | PerformanceCriterion | statement, threshold_status, חמש בדיקות האיכות | node_id | EVALUATED_BY (מ-Mission), MEASURED_BY (מ-CriticalTask), DERIVED_FROM | בעל המשימה | PROPOSE |
-| Finding | finding_type, severity, layer, detected_by | node_id, detected_at | HAS_FINDING, REPEATS | מערכת / מבקר | PROPOSE |
+| Finding | finding_type, severity, layer, detected_by, finding_standing | node_id, detected_at | HAS_FINDING, REPEATS, INVOLVES | מערכת / מבקר | PROPOSE |
 | EvacuationZone | sector, band_min_km, band_max_km, includes_cities, population_estimate | node_id | – | פיקוד העורף / רח"ל | NONE |
 | Community | cbs_code, community_type, distance_km, population, has_emergency_team | cbs_code | IN_ZONE, HOSTED_BY, HAS_GROUP | הרשות המקומית | NONE |
 | PopulationGroup | group_type, estimated_size, size_basis, evacuation_priority, transport_need | node_id, group_type | HAS_GROUP | רווחה ברשות | PROPOSE |
@@ -434,7 +443,7 @@ PHYSICAL – פיזית · INFORMATIONAL – מידע · ORGANIZATIONAL – אר
 | Exercise | exercise_type, held_at, outside_authority, decision_makers_participated, follow_up_tracked | held_at | EXERCISED, PRODUCED_EVIDENCE, REVIEWED_BY | מוביל התרגיל | NONE |
 | ReadinessAssessment | assessed_at, comparison_result, readiness_level, dimensions | assessed_at, requirement_version | ASSESSES, USED_EVIDENCE, REVEALS | מעריך (רכיב 4 מציע) | PROPOSE |
 | Gap | gap_kind, gap_type, severity, gap_status | node_id, gap_kind | AFFECTS, PART_OF_CHAIN, OWNED_BY | מעריך / בעל המשימה | PROPOSE |
-| WeakSignal | indicator, baseline, current_value, window_days | node_id | SIGNALS | רכיב 6 / אנליסט | PROPOSE |
+| WeakSignal | indicator, baseline, current_value, window_days | node_id | SIGNALS, OBSERVED_ON | רכיב 6 / אנליסט | PROPOSE |
 | EarlyWarning | level, raised_at, decision_recorded | raised_at | ESCALATES_TO | רכיב 6; מקבל: נמען | PROPOSE |
 | Risk | statement, mission_exposure, impact, likelihood_basis, trend, risk_status | node_id | AFFECTS, OWNED_BY, PART_OF_CHAIN | בעל הסיכון | PROPOSE |
 | FailureChain | links | node_id | PART_OF_CHAIN | אנליסט | PROPOSE |
@@ -446,7 +455,7 @@ PHYSICAL – פיזית · INFORMATIONAL – מידע · ORGANIZATIONAL – אר
 | Decision | decision_type, decision_option, decided_at, timing, rationale | הכל, אחרי שמירה | DECIDED_BY, RESPONDS_WITH, APPLIES_TO, AUTHORIZED_BY | מקבל ההחלטה בלבד | NONE |
 | Authorization | granted_at, ratification_required | granted_at | BASED_ON | בעל הסמכות | NONE |
 | CorrectiveAction | action, due_date, closure_test, action_status | node_id, closure_test אחרי AUTHORIZED | IMPLEMENTS, ADDRESSES, OWNED_BY | בעל הפעולה | PROPOSE |
-| EvidenceRequest | question, due_date, request_status | node_id | REQUESTS, OWNED_BY | כל עורך | PROPOSE | [[GAP]]
+| EvidenceRequest | question, due_date, request_status, trigger, consequence_if_unanswered, origin | node_id | REQUESTS, ADDRESSED_TO, OWNED_BY | כל עורך | PROPOSE | [[GAP]]
 [[GAP]]
 [[GAP]]
 ### דוגמה מלאה 1: ReceptionSite (אתר קליטה)
@@ -557,6 +566,7 @@ RETURN new.node_id]]>
 | PerformanceCriterion | 2 בדיקות איכות | 5 בדיקות | הוספת is_specific, is_condition_aware ו-is_time_bounded עם null, עד שאדם ימלא |
 | MissionCondition | category | נוספו MULTI_FRONT ו-POPULATION_SCALE | אין שינוי בנתונים |
 | Finding | finding_type | 12 ערכים חדשים | אין שינוי בנתונים; נוסף layer = 1 לכל הקיימים |
+| Finding | finding_standing | שדה חדש | ממצאי השער של הפיילוט מקבלים CONFIRMED |
 ### החלטות בעל המודל
 | נושא | ההחלטה | מה זה משנה |
 | CON-GEO-2KM | מוחלף ברצועות מרחק | התנאי נסגר (valid_to) ומוחלף ב-CON-GEO-BANDS. היקף הפינוי עצמו נקבע בצמתי EvacuationZone ובקשר COVERS_ZONE |
@@ -718,6 +728,7 @@ RETURN new.node_id]]>
 | published_at | Date | כן | ISO 8601 | מועד |
 | locator | String | כן | קישור, מזהה קובץ ועמוד | איפה למצוא |
 | source_rank | Integer | כן | 1 נתון מדוד · 2 בדיקה או תרגיל מתועד · 3 דוח או עדות · 4 הנחה או הצהרה | דרגת המקור בהיררכיה |
+| content_hash | String | מערכת | SHA-256 | טביעת התוכן. מזהה שינוי או כפילות, ומוכיחה שהמקור לא שונה. 🆕 |
 #### Evidence – ראיה 🔷 · EV-nnn
 | שדה | סוג | חובה | ערכים / פורמט | משמעות |
 | evidence_type | String (enum) | כן | MEASUREMENT / EXERCISE_RESULT / INSPECTION / DOCUMENT / TESTIMONY / DECLARATION | סוג הראיה |
@@ -728,6 +739,7 @@ RETURN new.node_id]]>
 | coverage | String (enum) | כן | FULL / PARTIAL / NONE | כמה מהטענה הראיה מכסה |
 | overall_confidence | String (enum) | מחושב | HIGH / MEDIUM / LOW | כלל החוליה החלשה: לא גבוה מהמימד החלש ביותר |
 | verification_status | String (enum) | כן | VERIFIED / UNVERIFIED / EXPIRED / REQUIRES_REVERIFICATION | מעמד |
+| content_hash | String | מערכת | SHA-256 | טביעת התוכן של הראיה. מוכיחה שהראיה לא שונתה אחרי שנרשמה. 🆕 |
 | reverify_by | Date | לא | ISO 8601 | מועד אימות חוזר |
 #### Claim – טענה 🔷 · CL-nnn
 | שדה | סוג | חובה | ערכים / פורמט | משמעות |
@@ -848,6 +860,10 @@ RETURN new.node_id]]>
 | question | String | כן | משפט | איזו ראיה חסרה |
 | due_date | Date | כן | ISO 8601 | מועד |
 | request_status | String (enum) | כן | OPEN / FULFILLED / UNAVAILABLE | מצב |
+| trigger | String | כן | קוד פער, הנחה או אות | מה עורר את הבקשה. 🆕 |
+| consequence_if_unanswered | String | כן | טקסט | מה נפגע במשימה אם אין תשובה. 🆕 |
+| decisive_test | String | לא | טקסט | הבדיקה שתכריע את השאלה. 🆕 |
+| origin | String (enum) | כן | HUMAN / C1–C11 | מי יצר את הבקשה, למשל כרטיס שאלה של רכיב 11. 🆕 |
 ### שכבה 9 – אימות, למידה ועדכון המוכנות
 השכבה בודקת אם הפעולה באמת שיפרה את המוכנות. פעולה שהושלמה אינה מוכנות ששופרה, ולקח שזוהה אינו לקח שנלמד.
 #### Verification – אימות 🔷 · VER-nnn

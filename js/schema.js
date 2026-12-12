@@ -1,6 +1,6 @@
 /* נוצר אוטומטית מ-tools/gen_schema.py – לא לערוך ידנית. */
 window.SCHEMA = {
- "generatedFrom": "אונטולוגיה אידיאלית לתכנון פינוי יישובים בחירום – MRFPS (rev 22, 11.12.2026)",
+ "generatedFrom": "אונטולוגיה אידיאלית לתכנון פינוי יישובים בחירום – MRFPS (rev 22 ושינויי מיפוי לוגיקת הפעולה, 12.12.2026)",
  "layers": {
   "1": "משימה ותכלית",
   "2": "המוכנות הנדרשת",
@@ -1134,7 +1134,10 @@ window.SCHEMA = {
       "GAP_NOT_EXERCISED",
       "GAP_RETURN_CRITERIA_MISSING",
       "GAP_DECISION_LATENCY",
-      "GAP_REPEAT_FINDING"
+      "GAP_REPEAT_FINDING",
+      "KNOWLEDGE_CONCENTRATION",
+      "PROCESS_DEVIATION",
+      "ORG_METRIC_ANOMALY"
      ]
     },
     {
@@ -1209,6 +1212,34 @@ window.SCHEMA = {
      ]
     },
     {
+     "name": "finding_standing",
+     "type": "enum",
+     "req": "required",
+     "label": "אינדיקציה לבירור או ליקוי מאומת",
+     "help": "אינדיקציה לבירור או ליקוי מאומת. ממצא של רכיב 8 נשאר INDICATION עד בירור. 🆕",
+     "values": "INDICATION / CONFIRMED",
+     "badge": "new",
+     "options": [
+      "INDICATION",
+      "CONFIRMED"
+     ]
+    },
+    {
+     "name": "subject_level",
+     "type": "enum",
+     "req": "conditional",
+     "label": "רמת הנושא של הממצא",
+     "help": "רמת הנושא של הממצא. אין רמת עובד. 🆕",
+     "values": "UNIT / PROCESS / ORGANIZATION",
+     "cond": "אם detected_by = C8",
+     "badge": "new",
+     "options": [
+      "UNIT",
+      "PROCESS",
+      "ORGANIZATION"
+     ]
+    },
+    {
      "name": "detected_at",
      "type": "datetime",
      "req": "system",
@@ -1221,7 +1252,8 @@ window.SCHEMA = {
     "finding_type",
     "severity",
     "layer",
-    "detected_by"
+    "detected_by",
+    "finding_standing"
    ],
    "locked": [
     "node_id",
@@ -1229,7 +1261,8 @@ window.SCHEMA = {
    ],
    "relPickers": [
     "HAS_FINDING",
-    "REPEATS"
+    "REPEATS",
+    "INVOLVES"
    ],
    "editors": "מערכת / מבקר",
    "ai": "PROPOSE",
@@ -3253,6 +3286,15 @@ window.SCHEMA = {
      "label": "דרגת המקור בהיררכיה",
      "help": "דרגת המקור בהיררכיה",
      "values": "1 נתון מדוד · 2 בדיקה או תרגיל מתועד · 3 דוח או עדות · 4 הנחה או הצהרה"
+    },
+    {
+     "name": "content_hash",
+     "type": "string",
+     "req": "system",
+     "label": "טביעת התוכן",
+     "help": "טביעת התוכן. מזהה שינוי או כפילות, ומוכיחה שהמקור לא שונה. 🆕",
+     "values": "SHA-256",
+     "badge": "new"
     }
    ],
    "createRequired": [
@@ -3452,6 +3494,15 @@ window.SCHEMA = {
       "EXPIRED",
       "REQUIRES_REVERIFICATION"
      ]
+    },
+    {
+     "name": "content_hash",
+     "type": "string",
+     "req": "system",
+     "label": "טביעת התוכן של הראיה",
+     "help": "טביעת התוכן של הראיה. מוכיחה שהראיה לא שונתה אחרי שנרשמה. 🆕",
+     "values": "SHA-256",
+     "badge": "new"
     },
     {
      "name": "reverify_by",
@@ -3891,7 +3942,8 @@ window.SCHEMA = {
     "node_id"
    ],
    "relPickers": [
-    "SIGNALS"
+    "SIGNALS",
+    "OBSERVED_ON"
    ],
    "editors": "רכיב 6 / אנליסט",
    "ai": "PROPOSE",
@@ -4799,18 +4851,72 @@ window.SCHEMA = {
       "FULFILLED",
       "UNAVAILABLE"
      ]
+    },
+    {
+     "name": "trigger",
+     "type": "string",
+     "req": "required",
+     "label": "מה עורר את הבקשה",
+     "help": "מה עורר את הבקשה. 🆕",
+     "values": "קוד פער, הנחה או אות",
+     "badge": "new"
+    },
+    {
+     "name": "consequence_if_unanswered",
+     "type": "string",
+     "req": "required",
+     "label": "מה נפגע במשימה אם אין תשובה",
+     "help": "מה נפגע במשימה אם אין תשובה. 🆕",
+     "values": "טקסט",
+     "badge": "new"
+    },
+    {
+     "name": "decisive_test",
+     "type": "string",
+     "req": "optional",
+     "label": "הבדיקה שתכריע את השאלה",
+     "help": "הבדיקה שתכריע את השאלה. 🆕",
+     "values": "טקסט",
+     "badge": "new"
+    },
+    {
+     "name": "origin",
+     "type": "enum",
+     "req": "required",
+     "label": "מי יצר את הבקשה, למשל כרטיס שאלה של רכיב 11",
+     "help": "מי יצר את הבקשה, למשל כרטיס שאלה של רכיב 11. 🆕",
+     "values": "HUMAN / C1–C11",
+     "badge": "new",
+     "options": [
+      "HUMAN",
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "C7",
+      "C8",
+      "C9",
+      "C10",
+      "C11"
+     ]
     }
    ],
    "createRequired": [
     "question",
     "due_date",
-    "request_status"
+    "request_status",
+    "trigger",
+    "consequence_if_unanswered",
+    "origin"
    ],
    "locked": [
     "node_id"
    ],
    "relPickers": [
     "REQUESTS",
+    "ADDRESSED_TO",
     "OWNED_BY"
    ],
    "editors": "כל עורך",
@@ -5752,6 +5858,18 @@ window.SCHEMA = {
    "meaning": "הראיה תומכת בטענה או סותרת אותה"
   },
   {
+   "type": "EVIDENCED_BY",
+   "from": [
+    "ReadinessRequirement"
+   ],
+   "to": [
+    "Evidence"
+   ],
+   "props": [],
+   "meaning": "קשר נגזר, לא נשמר בגרף. מחושב מ-Evidence –SUPPORTS/CONTRADICTS→ Claim –ABOUT→ ReadinessRequirement. השם שבו D2 ו-D3 מתארים את הקישור. 🆕",
+   "derived": true
+  },
+  {
    "type": "ABOUT",
    "from": [
     "Claim"
@@ -5921,6 +6039,50 @@ window.SCHEMA = {
    "meaning": "האות מצביע על סיכון"
   },
   {
+   "type": "OBSERVED_ON",
+   "from": [
+    "WeakSignal"
+   ],
+   "to": [
+    "ReceptionSite",
+    "TransportResource",
+    "Route",
+    "Agreement",
+    "InformationSystem",
+    "WorkforcePool",
+    "BudgetSource",
+    "CommunicationChannel",
+    "ControlCenter",
+    "ServiceArrangement",
+    "ReadinessRequirement",
+    "Organization"
+   ],
+   "props": [],
+   "meaning": "על מה האות נמדד. 🆕"
+  },
+  {
+   "type": "INVOLVES",
+   "from": [
+    "Gap",
+    "Finding"
+   ],
+   "to": [
+    "Evidence",
+    "Claim"
+   ],
+   "props": [
+    {
+     "name": "role",
+     "options": [
+      "SIDE_A",
+      "SIDE_B",
+      "CONTEXT"
+     ]
+    }
+   ],
+   "meaning": "הראיות והטענות שבסתירה או בממצא. סתירה נרשמת כ-Gap מסוג CONTRADICTORY וכטענה במעמד CONFLICTING. 🆕"
+  },
+  {
    "type": "ESCALATES_TO",
    "from": [
     "EarlyWarning"
@@ -6084,10 +6246,23 @@ window.SCHEMA = {
    ],
    "to": [
     "ReadinessRequirement",
-    "Claim"
+    "Claim",
+    "Assumption",
+    "Gap"
    ],
    "props": [],
-   "meaning": "לאיזו ראיה הבקשה"
+   "meaning": "לאיזו ראיה הבקשה. 🆕 נוספו Assumption ו-Gap"
+  },
+  {
+   "type": "ADDRESSED_TO",
+   "from": [
+    "EvidenceRequest"
+   ],
+   "to": [
+    "Role"
+   ],
+   "props": [],
+   "meaning": "למי הבקשה מופנית. 🆕"
   },
   {
    "type": "REVIEWED_BY",
@@ -6168,9 +6343,24 @@ window.SCHEMA = {
     },
     {
      "name": "reason"
+    },
+    {
+     "name": "match_score",
+     "type": "number"
+    },
+    {
+     "name": "match_method",
+     "options": [
+      "RULE",
+      "ML",
+      "HUMAN"
+     ]
+    },
+    {
+     "name": "decided_by"
     }
    ],
-   "meaning": "הגרסה הבאה של הכרטיס. שום דבר לא נמחק"
+   "meaning": "הגרסה הבאה של הכרטיס. שום דבר לא נמחק. במיזוג כפילויות: reason = MERGED_DUPLICATE, עם match_score, match_method ו-decided_by"
   }
  ],
  "dicts": {
@@ -6258,7 +6448,10 @@ window.SCHEMA = {
    "GAP_NOT_EXERCISED": "לא תורגל",
    "GAP_RETURN_CRITERIA_MISSING": "אין אמות מידה לחזרה",
    "GAP_DECISION_LATENCY": "החלטה מאוחרת",
-   "GAP_REPEAT_FINDING": "ממצא חוזר"
+   "GAP_REPEAT_FINDING": "ממצא חוזר",
+   "KNOWLEDGE_CONCENTRATION": "ריכוז ידע",
+   "PROCESS_DEVIATION": "סטייה מהנוהל",
+   "ORG_METRIC_ANOMALY": "חריגה במדד ארגוני"
   },
   "group_type": {
    "GENERAL": "כלל התושבים",

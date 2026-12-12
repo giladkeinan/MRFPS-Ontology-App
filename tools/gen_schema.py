@@ -42,7 +42,9 @@ DICTS = {
         "GAP_REGISTRY_FRAGMENTED": "אין מקור אחד למפונים", "GAP_BUDGET_SOURCE_MISSING": "אין מקור תקציבי",
         "GAP_LEGAL_BASIS_WEAK": "בסיס חוקי חסר או ישן", "GAP_SERVICE_CONTINUITY": "שירות בלי הסדר רציפות",
         "GAP_NOT_EXERCISED": "לא תורגל", "GAP_RETURN_CRITERIA_MISSING": "אין אמות מידה לחזרה",
-        "GAP_DECISION_LATENCY": "החלטה מאוחרת", "GAP_REPEAT_FINDING": "ממצא חוזר"},
+        "GAP_DECISION_LATENCY": "החלטה מאוחרת", "GAP_REPEAT_FINDING": "ממצא חוזר",
+        "KNOWLEDGE_CONCENTRATION": "ריכוז ידע", "PROCESS_DEVIATION": "סטייה מהנוהל",
+        "ORG_METRIC_ANOMALY": "חריגה במדד ארגוני"},
     "group_type": {"GENERAL": "כלל התושבים", "ELDERLY": "קשישים", "DISABILITY": "אנשים עם מוגבלות",
                    "MEDICAL_DEPENDENT": "תלויי ציוד רפואי", "CHILDREN": "ילדים", "YOUTH_AT_RISK": "נוער בסיכון",
                    "WELFARE_KNOWN": "מוכרים לרווחה", "UNPROTECTED_HOUSING": "גרים בלי מרחב מוגן",
@@ -332,7 +334,7 @@ def parse_props(txt):
         if name == "dependency_type":
             p["options"] = list(DICTS["dependency_type"].keys())
         if name in ("time_to_impact_hours", "priority", "sequence", "capacity_reserved", "planned_persons",
-                    "position", "share"):
+                    "position", "share", "match_score"):
             p["type"] = "number"
         if name == "backup_exists":
             p["type"] = "boolean"
@@ -359,6 +361,8 @@ for c in rels_rows:
         if n == "HAS_FINDING":
             r["from"] = ["*"]
             r["meaning"] = "ממצא על הצומת (מכל צומת אל Finding)"
+        if "קשר נגזר, לא נשמר" in meaning:
+            r["derived"] = True
         if n == "EVALUATED_BY":
             r["meaning"] = "קריטריון הביצוע שהמשימה נמדדת בו"
         rels.append(r)
@@ -367,8 +371,11 @@ for c in rels_rows:
 rels.append({"type": "MEASURED_BY", "from": ["CriticalTask"], "to": ["PerformanceCriterion"], "props": [],
              "meaning": "קריטריון הביצוע של המשימה הקריטית (R2)"})
 rels.append({"type": "REPLACED_BY", "from": ["*"], "to": ["*"],
-             "props": [{"name": "changed_at", "type": "datetime"}, {"name": "reason"}],
-             "meaning": "הגרסה הבאה של הכרטיס. שום דבר לא נמחק"})
+             "props": [{"name": "changed_at", "type": "datetime"}, {"name": "reason"},
+                       {"name": "match_score", "type": "number"},
+                       {"name": "match_method", "options": ["RULE", "ML", "HUMAN"]},
+                       {"name": "decided_by"}],
+             "meaning": "הגרסה הבאה של הכרטיס. שום דבר לא נמחק. במיזוג כפילויות: reason = MERGED_DUPLICATE, עם match_score, match_method ו-decided_by"})
 # מיזוג כפילויות לפי סוג
 merged = {}
 for r in rels:
@@ -441,7 +448,7 @@ LAYERS = {1: "משימה ותכלית", 2: "המוכנות הנדרשת", 3: "מ
           9: "אימות, למידה ועדכון המוכנות"}
 
 schema = {
-    "generatedFrom": "אונטולוגיה אידיאלית לתכנון פינוי יישובים בחירום – MRFPS (rev 22, 11.12.2026)",
+    "generatedFrom": "אונטולוגיה אידיאלית לתכנון פינוי יישובים בחירום – MRFPS (rev 22 ושינויי מיפוי לוגיקת הפעולה, 12.12.2026)",
     "layers": LAYERS,
     "skeleton": [f for f in skeleton if f["name"] not in ("node_id",)],
     "types": {k: types[k] for k in order},
