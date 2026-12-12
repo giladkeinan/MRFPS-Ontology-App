@@ -14,6 +14,18 @@
   const SEV_HE = { CRITICAL: 'קריטי', HIGH: 'גבוה', MEDIUM: 'בינוני', LOW: 'נמוך', INFO: 'מידע' };
   const sev = s => `<span class="sev sev-${esc(s)}">${SEV_HE[s] || esc(s)}</span>`;
   const typeOf = label => S.types[label] || { label, he: label, status: 'other', layer: 0, fields: [], key: St.keyOf(label), idPattern: '', idRegex: '.*', desc: 'תווית שלא מוגדרת באונטולוגיה האידיאלית.', locked: [] };
+  /* שימוש בישות במפת הכלים של MRFPS (js/usage.js, נוצר מ-MRFPS-Tools-Map/scripts/build_logic.py) */
+  const usageHtml = (label, compact) => {
+    const U = window.MRFPS_USAGE, u = U && U.types[label];
+    if (!U) return '';
+    const ent = U.toolsUrl + '#/entity/' + encodeURIComponent(label);
+    if (!u || (!u.reads.length && !u.writes.length)) return `<div class="card usage"><b>שימוש במודל:</b> <span class="muted">אף רכיב, מנוע, סוכן או כלי לא מתועד עדיין כקורא או כותב של ישות זו.</span></div>`;
+    const item = ([id, fields]) => { const it = U.items[id]; return `<a class="chip" href="${U.toolsUrl}#/${it.route}/${encodeURIComponent(id)}/logic" target="_blank" rel="noopener" title="${esc(fields.join(', '))}"><span class="muted">${esc(it.kindHe)}</span> ${esc(it.name)}</a>`; };
+    if (compact) return `<div class="card usage"><b>שימוש במודל:</b> ${u.reads.length} פריטים קוראים את הישות, ${u.writes.length} כותבים אליה. <a href="${ent}" target="_blank" rel="noopener">לוגיקת הפעולה במפת הכלים ↗</a></div>`;
+    return `<div class="card usage"><div class="row"><b>שימוש בישות ברכיבים, במנועים, בסוכנים ובכלים של MRFPS</b><span class="spacer"></span><a href="${ent}" target="_blank" rel="noopener">פירוט לפי שדות במפת הכלים ↗</a></div>
+      <p class="small" style="margin:.5rem 0 .25rem"><b>קוראים (קלט) · ${u.reads.length}</b></p><div class="chips">${u.reads.map(item).join(' ') || '<span class="muted">—</span>'}</div>
+      <p class="small" style="margin:.75rem 0 .25rem"><b>כותבים (פלט) · ${u.writes.length}</b></p><div class="chips">${u.writes.map(item).join(' ') || '<span class="muted">—</span>'}</div></div>`;
+  };
   const nodeUrl = n => `#/node/${encodeURIComponent(n.label)}/${encodeURIComponent(St.nodeKey(n) ?? n.uid)}`;
   const nodeLink = n => n ? `<a href="${nodeUrl(n)}"><bdi class="code">${esc(St.nodeKey(n))}</bdi></a>` : '';
   const shortName = (n, max = 80) => { const s = St.displayName(n); return s.length > max ? s.slice(0, max - 1) + '…' : s; };
@@ -221,6 +233,7 @@
       <div class="row"><h1>${esc(t.he)} <bdi class="muted" style="font-weight:400;font-size:1rem">${esc(label)}</bdi></h1>${badge(t.status)}<span class="spacer"></span>
       ${S.types[label] ? `<a class="btn primary" href="#/new/${label}">+ ${esc(t.he)} חדש</a>` : ''}</div>`;
     if (t.desc) html += `<p>${esc(t.desc)}</p>`;
+    html += usageHtml(label);
     if (S.types[label]) {
       html += `<p class="small muted">מזהה: <bdi class="code">${esc(t.idPattern)}</bdi> · מי יוצר ומעדכן: ${esc(t.editors || '—')} · הצעת AI: ${esc(t.ai || '—')} · חובה ביצירה: ${(t.createRequired || []).map(x => `<bdi class="code">${esc(x)}</bdi>`).join(', ')}</p>`;
     }
@@ -407,6 +420,7 @@
         <h1>${esc(St.displayName(n) || St.nodeKey(n))}</h1>
         <div class="row">${badge(t.status)}${closed ? '<span class="badge b-closed">גרסה קודמת (valid_to)</span>' : ''}${fc.length ? `<a href="#gateBox" class="badge b-warn">${fc.length} ממצאי שער</a>` : ''}
         ${R.missingRequired(n).length ? `<span class="badge b-warn" title="${esc(R.missingRequired(n).join(', '))}">${R.missingRequired(n).length} שדות חובה חסרים</span>` : ''}</div></div></div>`;
+      html += usageHtml(label, true);
       if (closed) {
         const nxt = G.out(n.uid, true).find(r => r.type === 'REPLACED_BY');
         html += `<div class="notice warn">זו גרסה קודמת, ולכן היא לקריאה בלבד.${nxt ? ` הגרסה הבאה: ${nodeLink(G.nodes.get(nxt.to))}${nxt.props.reason ? ' · ' + esc(nxt.props.reason) : ''}` : ''}</div>`;

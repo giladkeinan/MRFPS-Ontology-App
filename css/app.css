@@ -207,3 +207,9 @@ dialog .row { justify-content: flex-end; margin-top: 8px; }
 .bar { height: 8px; border-radius: 99px; background: var(--soft); overflow: hidden; display: flex; }
 .bar > span { display: block; height: 100%; }
 @media print { .top, .side, .actions, .relform { display: none !important; } .layout { display: block; } }
+
+/* שימוש בישות במפת הכלים */
+.card.usage { margin: 10px 0 14px; }
+.card.usage .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.card.usage .chip { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: .85rem; text-decoration: none; }
+.card.usage .chip:hover { border-color: currentColor; }

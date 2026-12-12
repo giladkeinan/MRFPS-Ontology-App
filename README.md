@@ -40,6 +40,7 @@
 | `js/store.js` | הגרף בזיכרון, מקור מקומי ו-Neo4j, בניית Cypher ויומן |
 | `js/rules.js` | בדיקת טופס ושער האיכות |
 | `js/app.js` | הממשק |
+| `js/usage.js` | אילו רכיבים, מנועים, סוכנים וכלים של MRFPS קוראים כל ישות וכותבים אליה. נוצר אוטומטית מ-`scripts/build_logic.py` במאגר [MRFPS-Tools-Map](https://github.com/giladkeinan/MRFPS-Tools-Map). לא לערוך ידנית |
 
 ## עדכון כשהאונטולוגיה משתנה
 
