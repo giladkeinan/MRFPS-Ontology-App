@@ -10,6 +10,12 @@
   const user = () => localStorage.getItem(USER_KEY) || 'web-app';
 
   const STATUS_BADGE = { pilot: ['b-pilot', 'קיים בפיילוט'], model: ['b-model', 'מוגדר במודל'], new: ['b-new', 'חדש'] };
+  /* "הצג בגרף": גרף הפיילוט האינטראקטיבי. #node=<מזהה> פותח צומת, #type=<תווית> מסמן את כל הצמתים מהסוג.
+     הרשימות כאן הן הצמתים והסוגים שבגרף (מתוך neo4j-graph-enrich/build_enrich.py). */
+  const GRAPH_URL = 'https://giladkeinan.github.io/MRFPS-Piliot-Ontology/graph/';
+  const GRAPH_TYPES = new Set(["OrganizationalPurpose", "MissionTemplate", "Mission", "MissionCondition", "MissionConstraint", "PerformanceCriterion", "Finding", "MissionObjective", "CriticalTask"]);
+  const GRAPH_IDS = new Set(["CON-DURATION-14D", "CON-GEO-2KM", "CTR-AUTH-SPLIT", "CTR-PRIVACY-DATA", "FND-LOC01-01", "FND-LOC01-02", "FND-NAT01-01", "FND-NAT01-02", "FND-NAT01-03", "FND-NAT02-01", "FND-NAT02-02", "FND-NAT03-01", "MIS-EVAC-LOC-01", "MIS-EVAC-NAT-01", "MIS-EVAC-NAT-02", "MIS-EVAC-NAT-03", "OBJ-01", "OBJ-02", "OBJ-03", "OBJ-04", "OBJ-05", "OBJ-06", "PCR-EVAC-TIME", "PCR-NAT-CAPACITY", "PUR-001", "TPL-MIS-EVAC-001", "TSK-01", "TSK-02", "TSK-03", "TSK-04", "TSK-05", "TSK-06", "TSK-07", "TSK-08", "TSK-09", "TSK-10", "TSK-11", "TSK-12"]);
+  const graphBtn = (hash, title) => `<a class="btn" href="${GRAPH_URL}#${hash}" target="_blank" rel="noopener" title="${title}">הצג בגרף ↗</a>`;
   const badge = st => STATUS_BADGE[st] ? `<span class="badge ${STATUS_BADGE[st][0]}">${STATUS_BADGE[st][1]}</span>` : '';
   const SEV_HE = { CRITICAL: 'קריטי', HIGH: 'גבוה', MEDIUM: 'בינוני', LOW: 'נמוך', INFO: 'מידע' };
   const sev = s => `<span class="sev sev-${esc(s)}">${SEV_HE[s] || esc(s)}</span>`;
@@ -232,6 +238,7 @@
     const rels = S.relations.filter(r => r.from.includes(label) || r.to.includes(label));
     let html = `<div class="crumbs"><a href="#/">סקירה</a> › שכבה ${t.layer || '—'} · ${esc(S.layers[t.layer] || '')}</div>
       <div class="row"><h1>${esc(t.he)} <bdi class="muted" style="font-weight:400;font-size:1rem">${esc(label)}</bdi></h1>${badge(t.status)}<span class="spacer"></span>
+      ${GRAPH_TYPES.has(label) ? graphBtn('type=' + label, 'כל הצמתים מהסוג בגרף הפיילוט') : ''}
       ${S.types[label] ? `<a class="btn primary" href="#/new/${label}">+ ${esc(t.he)} חדש</a>` : ''}</div>`;
     if (t.desc) html += `<p>${esc(t.desc)}</p>`;
     html += usageHtml(label);
@@ -420,7 +427,8 @@
       html += `<div class="node-head"><div class="title"><div class="key">${esc(label)} · <bdi>${esc(St.nodeKey(n))}</bdi>${n.props.version ? ' · גרסה ' + esc(n.props.version) : ''}</div>
         <h1>${esc(St.displayName(n) || St.nodeKey(n))}</h1>
         <div class="row">${badge(t.status)}${closed ? '<span class="badge b-closed">גרסה קודמת (valid_to)</span>' : ''}${fc.length ? `<a href="#gateBox" class="badge b-warn">${fc.length} ממצאי שער</a>` : ''}
-        ${R.missingRequired(n).length ? `<span class="badge b-warn" title="${esc(R.missingRequired(n).join(', '))}">${R.missingRequired(n).length} שדות חובה חסרים</span>` : ''}</div></div></div>`;
+        ${R.missingRequired(n).length ? `<span class="badge b-warn" title="${esc(R.missingRequired(n).join(', '))}">${R.missingRequired(n).length} שדות חובה חסרים</span>` : ''}
+        ${GRAPH_TYPES.has(label) && GRAPH_IDS.has(String(St.nodeKey(n))) ? graphBtn('node=' + encodeURIComponent(St.nodeKey(n)), 'הצומת בגרף הפיילוט, עם המידע עליו מכל אתרי המודל') : ''}</div></div></div>`;
       html += usageHtml(label, true);
       if (closed) {
         const nxt = G.out(n.uid, true).find(r => r.type === 'REPLACED_BY');
