@@ -13,7 +13,7 @@
   /* "הצג בגרף": גרף הפיילוט האינטראקטיבי. #node=<מזהה> פותח צומת, #type=<תווית> מסמן את כל הצמתים מהסוג.
      הרשימות כאן הן הצמתים והסוגים שבגרף (מתוך neo4j-graph-enrich/build_enrich.py). */
   const GRAPH_URL = 'https://giladkeinan.github.io/MRFPS-Piliot-Ontology/graph/';
-  const GRAPH_TYPES = new Set(["OrganizationalPurpose", "MissionTemplate", "Mission", "MissionCondition", "MissionConstraint", "PerformanceCriterion", "Finding", "MissionObjective", "CriticalTask"]);
+  const GRAPH_TYPES = new Set(["OrganizationalPurpose", "MissionTemplate", "Mission", "MissionCondition", "MissionConstraint", "PerformanceCriterion", "Finding", "MissionObjective", "CriticalTask", "Capability", "ReadinessRequirement", "Claim", "Risk", "SimulationScenario"]);
   const GRAPH_IDS = new Set(["CON-DURATION-14D", "CON-GEO-2KM", "CTR-AUTH-SPLIT", "CTR-PRIVACY-DATA", "FND-LOC01-01", "FND-LOC01-02", "FND-NAT01-01", "FND-NAT01-02", "FND-NAT01-03", "FND-NAT02-01", "FND-NAT02-02", "FND-NAT03-01", "MIS-EVAC-LOC-01", "MIS-EVAC-NAT-01", "MIS-EVAC-NAT-02", "MIS-EVAC-NAT-03", "OBJ-01", "OBJ-02", "OBJ-03", "OBJ-04", "OBJ-05", "OBJ-06", "PCR-EVAC-TIME", "PCR-NAT-CAPACITY", "PUR-001", "TPL-MIS-EVAC-001", "TSK-01", "TSK-02", "TSK-03", "TSK-04", "TSK-05", "TSK-06", "TSK-07", "TSK-08", "TSK-09", "TSK-10", "TSK-11", "TSK-12"]);
   const graphBtn = (hash, title) => `<a class="btn" href="${GRAPH_URL}#${hash}" target="_blank" rel="noopener" title="${title}">הצג בגרף ↗</a>`;
   const badge = st => STATUS_BADGE[st] ? `<span class="badge ${STATUS_BADGE[st][0]}">${STATUS_BADGE[st][1]}</span>` : '';
